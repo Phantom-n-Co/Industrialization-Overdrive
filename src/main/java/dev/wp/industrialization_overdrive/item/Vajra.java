@@ -115,22 +115,24 @@ public class Vajra extends Item implements DynamicToolItem, ISimpleEnergyItem {
     }
 
     private static boolean destroyWithPickup(ServerPlayer player, Level level, BlockPos pos) {
-        TOTAL_DROPS.set(new ArrayList<>());
+        List<ItemStack> drops = new ArrayList<>();
+        TOTAL_DROPS.set(drops);
         RECURSIVE_MINE_BLOCK.set(true);
         boolean destroyed;
         try {
             destroyed = player.gameMode.destroyBlock(pos);
-            if (!player.isCreative()) {
-                TOTAL_DROPS.get().forEach(drop -> {
-                    ItemEntity itemEntity = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), drop);
-                    itemEntity.setNoPickUpDelay();
-                    NeoForge.EVENT_BUS.post(new ItemEntityPickupEvent.Pre(player, itemEntity));
-                    if (!itemEntity.isRemoved()) ItemHandlerHelper.giveItemToPlayer(player, itemEntity.getItem());
-                });
-            }
         } finally {
             RECURSIVE_MINE_BLOCK.set(false);
             TOTAL_DROPS.remove();
+        }
+
+        if (!player.isCreative()) {
+            for (ItemStack drop : drops) {
+                ItemEntity itemEntity = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), drop);
+                itemEntity.setNoPickUpDelay();
+                NeoForge.EVENT_BUS.post(new ItemEntityPickupEvent.Pre(player, itemEntity));
+                if (!itemEntity.isRemoved()) ItemHandlerHelper.giveItemToPlayer(player, itemEntity.getItem());
+            }
         }
         return destroyed;
     }
