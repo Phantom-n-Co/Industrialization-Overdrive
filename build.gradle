@@ -245,7 +245,7 @@ tasks.jar {
     exclude("**/datagen/**")
 
     from('guidebook') {
-        into("assets/${project.mod_id}/guide")
+        into("assets/${project.mod_id}/guides/${project.mod_id}/guide")
     }
 }
 
