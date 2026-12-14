@@ -28,7 +28,6 @@ public class IOPackets {
         register("modify_vajra_speed", ModifyVajraSpeedPacket.class, ModifyVajraSpeedPacket.STREAM_CODEC);
         register("modify_terminal_mode", ModifyMultiblockBuilderModePacket.class, ModifyMultiblockBuilderModePacket.STREAM_CODEC);
         if (IOUtil.isAE2Loaded) {
-            // Same mod set on both sides, so the payload ids match.
             register("set_me_hatch_amount", SetMEHatchAmountPacket.class, SetMEHatchAmountPacket.STREAM_CODEC);
             register("open_me_hatch_editor", OpenMEHatchEditorPacket.class, OpenMEHatchEditorPacket.STREAM_CODEC);
             register("set_me_hatch_setting", SetMEHatchSettingPacket.class, SetMEHatchSettingPacket.STREAM_CODEC);

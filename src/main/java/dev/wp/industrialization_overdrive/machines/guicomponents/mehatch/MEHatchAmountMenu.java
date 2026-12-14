@@ -21,7 +21,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
-/** Not AE2's {@code SetStockAmountMenu}: that only opens on an interface host and takes an {@code int}. */
 public final class MEHatchAmountMenu extends AEBaseMenu implements ISubMenu {
     public static final MenuType<MEHatchAmountMenu> TYPE = MenuTypeBuilder
             .create(MEHatchAmountMenu::new, MEHatchBlockEntity.class)
@@ -73,7 +72,6 @@ public final class MEHatchAmountMenu extends AEBaseMenu implements ISubMenu {
             return;
         }
 
-        // Only if the channel was not reconfigured since the editor opened.
         GenericStack current = host.getConfig(fluid, channel);
         if (amount > 0 && current != null && Objects.equals(current.what(), configured)) {
             host.setInputTarget(fluid, channel, amount);

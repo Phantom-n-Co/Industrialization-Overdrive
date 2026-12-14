@@ -26,7 +26,6 @@ public final class MEHatchGui implements GuiComponentServer<Boolean, MEHatchGui.
         this.hatch = hatch;
     }
 
-    /** Amount-button strip above each config row: AE2's 16px cog plus a 2px gap. */
     public static final int COG_STRIP_HEIGHT = 18;
 
     public static boolean isMixed(int itemCount, int fluidCount) {
@@ -63,7 +62,6 @@ public final class MEHatchGui implements GuiComponentServer<Boolean, MEHatchGui.
         }
     }
 
-    /** Lists have nine positions; null is unconfigured (config) or empty (stock). Targets may exceed the configured amount while smart pull raises it. */
     public record Data(
             List<@Nullable GenericStack> itemConfig,
             List<@Nullable GenericStack> itemStock,
@@ -78,7 +76,6 @@ public final class MEHatchGui implements GuiComponentServer<Boolean, MEHatchGui.
             boolean hasCell) {
         public static final int CHANNEL_COUNT = MEHatchConfigComponent.CHANNEL_COUNT;
 
-        // GenericStack.STREAM_CODEC is non-nullable; an empty channel must sync as a real null.
         public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = new StreamCodec<>() {
             @Override
             public Data decode(RegistryFriendlyByteBuf buffer) {

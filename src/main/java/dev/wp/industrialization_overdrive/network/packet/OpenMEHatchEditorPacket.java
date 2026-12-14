@@ -11,15 +11,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.swedz.tesseract.neoforge.packet.PacketContext;
 
-/**
- * Opens an editor for the ME hatch in the player's open menu; menus can only be opened by the server. {@code index}
- * and {@code fluid} select the channel for {@link Editor#AMOUNT} and are ignored for {@link Editor#PRIORITY}, whose
- * back button returns to the hatch screen through {@code MEHatchBlockEntity.returnToMainMenu}.
- */
 public record OpenMEHatchEditorPacket(int syncId, Editor editor, int index, boolean fluid) implements IOCustomPacket {
     public enum Editor {
         AMOUNT,
-        /** AE2's own priority screen. */
         PRIORITY
     }
 

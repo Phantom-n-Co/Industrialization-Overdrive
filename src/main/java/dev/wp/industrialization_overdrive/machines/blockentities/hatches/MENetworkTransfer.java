@@ -26,7 +26,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.LongSupplier;
 
-/** Moves resources between an ME network's {@link MEStorage} and the channels of an ME hatch. */
 public final class MENetworkTransfer {
     private MENetworkTransfer() {
     }
@@ -39,7 +38,6 @@ public final class MENetworkTransfer {
         return new FluidChannel(slot, index, configuration);
     }
 
-    // --------------------------------------------------------------- transfer
 
     public static @Nullable AEKey keyOfLockInstance(boolean fluid, @Nullable Object instance) {
         if (fluid) {
@@ -55,7 +53,6 @@ public final class MENetworkTransfer {
         }
         AEKey wanted = configured.what();
 
-        // Return any stale key before transferring anything.
         if (!reconcileStale(storage, channel, wanted, source) || !returnExcess(storage, channel, target, source)) {
             return;
         }
@@ -74,7 +71,6 @@ public final class MENetworkTransfer {
             return;
         }
 
-        // Already extracted: hand back what the slot cannot hold instead of voiding it.
         long kept = Math.min(moved, channel.room(wanted, target));
         if (kept > 0) {
             channel.store(wanted, kept);
@@ -93,7 +89,6 @@ public final class MENetworkTransfer {
         return storage.insert(key, amount, Actionable.SIMULATE, source) >= amount;
     }
 
-    /** Pushes everything the channel holds regardless of role or filter; keeps what the network refuses. */
     public static void drain(MEStorage storage, Channel channel, IActionSource source) {
         AEKey key = channel.key();
         if (key == null) {
@@ -107,7 +102,6 @@ public final class MENetworkTransfer {
         }
     }
 
-    /** Moves what {@code to} accepts; anything refused after extraction is put back. */
     public static void moveAll(MEStorage from, MEStorage to, IActionSource source) {
         for (var entry : from.getAvailableStacks()) {
             AEKey key = entry.getKey();
@@ -126,14 +120,7 @@ public final class MENetworkTransfer {
         }
     }
 
-    // --------------------------------------------------------------- reconciliation
 
-    /**
-     * Returns stock to the network before a configuration change (all of it on a key change, the surplus on an
-     * input target reduction); clearing an output needs it too, or setCapacity would void the stock.
-     *
-     * @return {@code true} when the channel is safe to reconfigure
-     */
     public static boolean reconcile(@Nullable MEStorage storage, Channel channel, boolean input,
             @Nullable GenericStack oldConfig, @Nullable GenericStack newConfig, IActionSource source) {
         if (oldConfig == null && newConfig == null) {
@@ -153,11 +140,9 @@ public final class MENetworkTransfer {
             return false;
         }
 
-        // Must run before the caller changes a fluid slot's capacity: setCapacity() clamps the amount.
         return returnExcess(storage, channel, newConfig.amount(), source);
     }
 
-    // --------------------------------------------------------------- stock-return helpers
 
     private static boolean reconcileStale(@Nullable MEStorage storage, Channel channel, AEKey wanted,
             IActionSource source) {
@@ -187,7 +172,6 @@ public final class MENetworkTransfer {
             return false;
         }
 
-        // Simulate the full return first so a refusal leaves stock and configuration untouched.
         long amount = channel.amount();
         if (storage.insert(visible, amount, Actionable.SIMULATE, source) < amount) {
             return false;
@@ -213,7 +197,6 @@ public final class MENetworkTransfer {
         return left != null && right != null && left.what().equals(right.what());
     }
 
-    // --------------------------------------------------------------- channels
 
     public abstract static class Channel {
         final int index;
@@ -283,7 +266,6 @@ public final class MENetworkTransfer {
 
         @Override
         long freeSpace(long target) {
-            // Not bounded by the vanilla stack size: MI's limit only gates players/pipes, multiblocks read the amount directly.
             return target - amount();
         }
 
@@ -317,7 +299,6 @@ public final class MENetworkTransfer {
 
         @Override
         long freeSpace(long target) {
-            // Capacity is the stocking target, and a fluid slot throws above it.
             return slot.getRemainingSpace();
         }
 
@@ -328,7 +309,6 @@ public final class MENetworkTransfer {
         }
     }
 
-    /** Room an ME output hatch's channels may admit this tick (cell, else network); simulated inserts cached per instance. */
     static final class OutputRoom {
         private final @Nullable MEStorage target;
         private final AEKeyType kind;
@@ -353,14 +333,8 @@ public final class MENetworkTransfer {
             return room;
         }
 
-        /**
-         * Room for a not-yet-known output: the most the target takes of a new resource or one the cell already stores
-         * (sizing only for a new type would stall once the cell has no bytes left for another). A refused output waits in
-         * its slot and is never voided.
-         */
         long anyResourceRoom() {
             long best = newTypeRoom();
-            // Simulated inserts rather than free bytes, so partitions and void cards count.
             if (target instanceof StorageCell cell) {
                 for (AEKey stored : cell.getAvailableStacks().keySet()) {
                     if (stored.getType() == kind) {
@@ -371,7 +345,6 @@ public final class MENetworkTransfer {
             return best;
         }
 
-        // Exact for basic cells (a new type costs bytes up front); anything else is probed with a common resource.
         private long newTypeRoom() {
             if (target instanceof BasicCellInventory cell) {
                 if (!cell.canHoldNewItem()) {

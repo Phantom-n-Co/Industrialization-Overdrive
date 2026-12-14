@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Routes every click on an ME hatch config cell to channel configuration; the cell holds no real item, so no vanilla item movement (dupe risk). */
 @Mixin(ConfigurableScreenHandler.class)
 public abstract class ConfigurableScreenHandlerMEHatchMixin {
     @Inject(method = "clicked", at = @At("HEAD"), cancellable = true, remap = false)
@@ -27,10 +26,8 @@ public abstract class ConfigurableScreenHandlerMEHatchMixin {
             return;
         }
 
-        // Cancel unconditionally: every click type must be inert as an inventory operation.
         ci.cancel();
 
-        // Only the server copy owns the hatch.
         if (!configSlot.isServerSide()) {
             return;
         }

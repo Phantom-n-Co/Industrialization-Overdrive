@@ -12,10 +12,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * Tells an ME hatch which controller matched it (MI's link only passes the casing); the input hatch needs that
- * machine's running recipe. {@code rematch} is inherited by all matchers; the hatch overrides {@code unlink}.
- */
 @Mixin(value = ShapeMatcher.class, remap = false)
 public abstract class ShapeMatcherControllerLinkMixin {
     @Shadow

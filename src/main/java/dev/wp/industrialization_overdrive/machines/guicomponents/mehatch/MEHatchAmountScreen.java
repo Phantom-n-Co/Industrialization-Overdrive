@@ -33,7 +33,6 @@ public final class MEHatchAmountScreen extends AEBaseScreen<MEHatchAmountMenu> {
     protected void updateBeforeRender() {
         super.updateBeforeRender();
 
-        // The menu's synced fields arrive after the screen opens.
         if (!amountInitialized) {
             var whatToStock = menu.getWhatToStock();
             if (whatToStock != null && menu.getInitialAmount() > 0) {

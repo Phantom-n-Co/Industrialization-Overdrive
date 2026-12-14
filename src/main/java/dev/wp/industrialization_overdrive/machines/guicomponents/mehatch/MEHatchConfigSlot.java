@@ -52,7 +52,6 @@ public final class MEHatchConfigSlot extends Slot implements ReiDraggable, Backg
         }
     }
 
-    /** Read from synced data, not the stock slot: an ItemStack count is an int and renders saturated at a stack size. */
     public @Nullable GenericStack displayedStock() {
         return stockSupplier.get();
     }
@@ -77,7 +76,6 @@ public final class MEHatchConfigSlot extends Slot implements ReiDraggable, Backg
         return inputChannel;
     }
 
-    // Each row reserves a COG_STRIP_HEIGHT band above it for the amount buttons.
     public static int configY(boolean fluid, boolean mixed) {
         return mixed && fluid ? 115 : 53;
     }
@@ -101,7 +99,6 @@ public final class MEHatchConfigSlot extends Slot implements ReiDraggable, Backg
             return false;
         }
 
-        // MI sends DoSlotDraggingPacket only if the client ACT pass returns true, so accept without mutating or the drag is dropped.
         if (simulation.isSimulating() || hatch == null) {
             return true;
         }
@@ -114,7 +111,6 @@ public final class MEHatchConfigSlot extends Slot implements ReiDraggable, Backg
             return false;
         }
 
-        // Built from the variant, not just its Fluid, to keep data components.
         GenericStack assignment = GenericStack.fromFluidStack(fluidKey.toStack(AEFluidKey.AMOUNT_BUCKET));
         if (assignment == null) {
             return false;
@@ -126,7 +122,6 @@ public final class MEHatchConfigSlot extends Slot implements ReiDraggable, Backg
         return hatch.setConfigFromServer(true, channel, assignment);
     }
 
-    /** Never a real stack: vanilla could pick it up or quick-move it, duplicating the configured resource. */
     @Override
     public ItemStack getItem() {
         return ItemStack.EMPTY;

@@ -10,10 +10,6 @@ import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatch
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/**
- * MI's second {@code putItemOutputs} pass sizes room as {@code maxStackSize - amount}, which goes negative on an
- * uncapped ME hatch slot holding over a stack and over-delivers to later slots; use the slot's own capacity instead.
- */
 @Mixin(value = CrafterComponent.class, remap = false)
 public abstract class CrafterComponentUncappedOutputMixin {
     @WrapOperation(method = "putItemOutputs",

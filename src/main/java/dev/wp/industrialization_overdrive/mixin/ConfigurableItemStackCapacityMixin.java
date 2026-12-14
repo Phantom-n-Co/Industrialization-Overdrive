@@ -11,11 +11,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Item slots hold more than one vanilla stack when the adjusted capacity is above 64 — MI clamps it to 0..64, so the
- * value is an unambiguous marker set by {@link MEHatchInventoryAccess#uncapItemCapacity} that MI persists, copies and
- * syncs for free.
- */
 @Mixin(value = ConfigurableItemStack.class, remap = false)
 public abstract class ConfigurableItemStackCapacityMixin {
     @Unique
@@ -55,7 +50,6 @@ public abstract class ConfigurableItemStackCapacityMixin {
         }
     }
 
-    // Scroll-to-adjust would clamp the marker back into 0..64.
     @Inject(method = "adjustCapacity", at = @At("HEAD"), cancellable = true)
     private void io_keepUncappedCapacity(boolean isIncrease, boolean isShiftDown, CallbackInfo ci) {
         if (io_isUncapped()) {

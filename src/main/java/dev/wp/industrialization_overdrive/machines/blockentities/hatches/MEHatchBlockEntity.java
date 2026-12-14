@@ -72,7 +72,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
 
     public static final long OUTPUT_FLUID_CAPACITY = MEHatchInventories.OUTPUT_FLUID_CAPACITY;
 
-    /** Stacks of each item channel MI may drop on a removal no player was warned about; the rest is lost. */
     private static final int MAX_DROPPED_STACKS = 27;
 
     private final MEHatchType hatchType;
@@ -81,7 +80,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
     private final MEGridNodeHolder gridNode;
     private final MEHatchConfigComponent configuration;
 
-    // Not persisted: a reloaded hatch warns again, the safe direction.
     private final Set<UUID> warnedPlayers = new HashSet<>();
 
     private boolean voidStockOnRemoval;
@@ -90,7 +88,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
 
     private @Nullable Direction exposedSide;
 
-    // Not persisted: every controller rematches its shape after load.
     private @Nullable BlockPos controllerPos;
 
     private final MEHatchDemand demand = new MEHatchDemand();
@@ -108,7 +105,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
 
     public MEHatchBlockEntity(BEP bep, MachineGuiParameters guiParams, MEHatchType hatchType, boolean input,
                               MIInventory inventory) {
-        // Output direction, no auto-extract: the one face a cable may connect to; MI already supplies overlay, directions and wrench.
         super(bep, guiParams, OrientationComponent.Params.noFacing(false, false));
 
         this.hatchType = hatchType;
@@ -122,12 +118,9 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
             fluidChannelRefs[index] = new MEHatchSlot.Channel(this, true, index);
         }
 
-        // MachineBlockEntity.saveAdditional/loadAdditional are final and persist registered components
-        // only, so the grid node holder must be registered here to round-trip its NBT.
         registerComponents(inventory, configuration, gridNode);
         registerGuiComponent(new MEHatchGui(this));
 
-        // Output hatches buffer into a storage cell per resource kind they handle; MI drops the cells with the hatch.
         this.itemCell = !input && hatchType.handlesItems() ? new MEHatchCellHost("meItemCell", this) : null;
         this.fluidCell = !input && hatchType.handlesFluids() ? new MEHatchCellHost("meFluidCell", this) : null;
         if (itemCell != null || fluidCell != null) {
@@ -144,7 +137,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         }
     }
 
-    // Never trust client-supplied world data; the server-owned menu is the identity check.
     public static @Nullable MEHatchBlockEntity getActiveHatch(ServerPlayer player, int syncId) {
         if (player.containerMenu.containerId != syncId
                 || !(player.containerMenu instanceof MachineMenuServer machineMenu)
@@ -159,15 +151,11 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         return isValidChannel(fluid, index) ? configuration.getConfig(fluid, index) : null;
     }
 
-    // Old config is left untouched when the network is offline or refuses returned stock; fluid target cuts reconcile
-    // before setCapacity can clamp the amount.
     public boolean setConfigFromServer(boolean fluid, int index, @Nullable GenericStack config) {
         if (!isValidChannel(fluid, index) || !isValidConfigType(fluid, config)) {
             return false;
         }
 
-        // Output amounts are filters only. Store a legal positive sentinel so the channel remains configured,
-        // while input channels retain their requested target amount through the component's normalizer.
         GenericStack normalized = normalizeConfigForRole(fluid, config);
 
         MENetworkTransfer.Channel channel = channel(fluid, index);
@@ -182,8 +170,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         configuration.setConfig(fluid, index, normalized);
         transferDue = true;
 
-        // Fluid capacities follow in applySlotRules: configuring an output's first channel changes the tank size
-        // of every other one too.
         applySlotRules();
         setChanged();
         return true;
@@ -212,7 +198,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
                 }
             }
         }
-        // Configurations saved before the interval or the smart pull switch existed leave this hatch's own alone.
         if (!simulate && tag.getInt(MEHatchConfigComponent.TRANSFER_INTERVAL_KEY) > 0) {
             setTransferInterval(loaded.getTransferInterval());
         }
@@ -258,7 +243,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         }
     }
 
-    // Output: AE2 priority of the cells in Storage mode (lowest extracted first). Input: pull order, highest first.
     @Override
     public int getPriority() {
         return configuration.getPriority();
@@ -270,7 +254,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
             configuration.setPriority(priority);
             setChanged();
             if (!input) {
-                // Only output hatches offer storage; AE2 throws when asked to remount a node that has none.
                 gridNode.requestStorageUpdate();
             }
         }
@@ -301,7 +284,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         return !input && configuration.isStorageMode() && gridNode.isActive() && hasCell();
     }
 
-    // The mounted storage reads the current cell itself, so swapping cells needs no remount.
     private void updateStorageMount() {
         if (shouldMountCells() != cellsMounted) {
             cellsMounted = !cellsMounted;
@@ -321,8 +303,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         }
     }
 
-    // Locking output slots makes the configuration a real filter: MI's crafter won't put a resource into a slot locked to another.
-    // Runs every tick to upgrade old saves and retry locks that waited on a stale slot.
     private void applySlotRules() {
         boolean open = isOpenOutput();
         List<ConfigurableItemStack> itemSlots = inventory.getItemStacks();
@@ -366,8 +346,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         return true;
     }
 
-    // Never below the held amount (setCapacity truncates, deleting fluid) nor while a recipe has reserved the tank
-    // (the crafter places output unchecked); the resize follows on release.
     private static void syncFluidCapacity(ConfigurableFluidStack slot, long capacity) {
         if (slot.getCapacity() == capacity || slot.getAmount() > capacity) {
             return;
@@ -386,13 +364,10 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         MEHatchInventoryAccess.setItemCapacity(slot, Math.max(capacity, slot.getAmount()));
     }
 
-    // Any-resource channels (open hatch) get an equal share of the room so spillover can't exceed it; MI checks slots individually,
-    // so a batch may overshoot and the excess waits in the slots.
     private void updateOutputCapacity(@Nullable MEStorage network) {
         if (input) {
             return;
         }
-        // Storage mode is cells only: without one, there is nowhere to admit to.
         MEStorage fallback = configuration.isStorageMode() ? null : network;
         List<ConfigurableItemStack> itemSlots = inventory.getItemStacks();
         if (!itemSlots.isEmpty()) {
@@ -456,7 +431,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         }
     }
 
-    // Input stocks one run's consumption times the crafter's max batch size (MEHatchDemand). Returns the covered amount, 0 if refused.
     long configureForRecipeLock(boolean fluid, int index, Object instance, long requiredAmount) {
         if (requiredAmount <= 0) {
             return 0L;
@@ -610,20 +584,15 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         boolean due = transferDue || isScheduledTransferTick();
         MEStorage storage = gridNode.getNetworkStorage();
         if (storage == null) {
-            // Transfer as soon as the network is back, rather than waiting out the rest of an interval.
             transferDue = true;
         } else {
             transferWithNetwork(storage, due);
         }
 
         if (!input) {
-            // Sizing queries every storage on the network, so it follows the transfer schedule. Capacities are
-            // absolute, so between updates at most one interval's worth of extra output waits in the slots.
             if (due) {
                 updateOutputCapacity(storage);
             }
-            // Again after the push: a finished recipe's output pins the slot's lock, and waiting a tick would let the controller
-            // re-reserve the empty open slot, so a restriction set mid-run would never apply.
             applySlotRules();
         }
     }
@@ -633,13 +602,11 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
             transferDue = false;
             if (input) {
                 demand.update(level, controllerPos, configuration);
-                // Fluid tanks follow the new targets before the pull, or a rise would wait a whole interval.
                 applySlotRules();
             }
             if (!input && !configuration.isStorageMode()) {
                 pushCells(storage);
             }
-            // channel() is the single gate on hatch type and slot count; a kind this hatch does not handle is null.
             for (int index = 0; index < MEHatchConfigComponent.CHANNEL_COUNT; index++) {
                 transfer(storage, false, index);
                 transfer(storage, true, index);
@@ -677,16 +644,13 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         }
     }
 
-    // Offset by position so hatches don't all transfer on the same tick; follows the game clock so interval changes apply at once.
     private boolean isScheduledTransferTick() {
         if (!input && configuration.isStorageMode()) {
-            // No interval in Storage mode: sizing reads only the cell, and only leftovers ever go to the network.
             return true;
         }
         return Math.floorMod(level.getGameTime() + worldPosition.hashCode(), getTransferInterval()) == 0;
     }
 
-    // Pushing between transfers lets a restriction set mid-run take effect; see tickTransfer.
     private void pushPendingLocks(MEStorage storage) {
         if (isOpenOutput()) {
             return;
@@ -719,7 +683,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
                         () -> pullLimit(storage, config.what()), gridNode.getActionSource());
             }
         } else {
-            // Unfiltered: slot locks already keep out unconfigured output, and leftovers must not block the slot.
             MENetworkTransfer.drain(storage, channel, gridNode.getActionSource());
         }
     }
@@ -742,7 +705,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         return unmet;
     }
 
-    // Simulated extract, not the grid's cached inventory, which lags a tick and lets two pulls reach into a reservation.
     private long pullLimit(MEStorage storage, AEKey key) {
         long reserved = reservedAbove(key);
         if (reserved <= 0) {
@@ -760,7 +722,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         int priority = getPriority();
         List<MEHatchPullOrder.Claim> claims = new ArrayList<>();
         for (MEHatchBlockEntity other : grid.getActiveMachines(MEHatchBlockEntity.class)) {
-            // Only hatches the rule can count, so needs it would ignore are never worked out.
             if (other.input && other.getPriority() > priority) {
                 claims.add(new MEHatchPullOrder.Claim(other.getPriority(), other.unmetDemand(key)));
             }
@@ -784,9 +745,7 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
                 : null;
     }
 
-    // --------------------------------------------------- AE2 node lifecycle
 
-    // Output direction rather than facing, so a cable can come from above or below.
     public Direction getConnectionSide() {
         return orientation.outputDirection;
     }
@@ -794,7 +753,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
     @Nullable
     @Override
     public IGridNode getGridNode(Direction dir) {
-        // A null side is an unsided query rather than a connection attempt, so it is answered.
         return dir == null || dir == getConnectionSide() ? gridNode.getGridNode() : null;
     }
 
@@ -810,13 +768,11 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         }
     }
 
-    // Close the menu server-side first so the client swaps screens directly instead of dropping to none (which recentres the mouse).
     public boolean openEditor(ServerPlayer player, MenuType<?> type) {
         player.doCloseContainer();
         if (MenuOpener.open(type, player, MenuLocators.forBlockEntity(this))) {
             return true;
         }
-        // The client still shows the hatch screen: give it a server menu again.
         openMenu(player);
         return false;
     }
@@ -847,12 +803,10 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         if (changed) {
             double drain = (itemCell == null ? 0 : itemCell.getIdleDrain()) + (fluidCell == null ? 0 : fluidCell.getIdleDrain());
             gridNode.setExtraIdlePowerUsage(drain);
-            // A new cell changes the room outputs are sized by.
             transferDue = true;
         }
     }
 
-    /** Runs on placement and on load; AE2 wants the node created once the chunk ticks, not while it loads. */
     @Override
     public void clearRemoved() {
         super.clearRemoved();
@@ -863,7 +817,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
     @Override
     public void onPlaced(@Nullable LivingEntity placer, ItemStack itemStack) {
         super.onPlaced(placer, itemStack);
-        // super picks the output direction from the placer's view, so the exposed face is only final now.
         syncConnectionSide();
         if (placer instanceof Player player) {
             gridNode.setOwningPlayer(player);
@@ -879,7 +832,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         return true;
     }
 
-    // Also runs every tick: a config card or pasted multiblock template sets MI's orientation without telling this hatch.
     public void syncConnectionSide() {
         Direction side = getConnectionSide();
         if (side != exposedSide) {
@@ -900,10 +852,7 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         gridNode.destroy();
     }
 
-    // --------------------------------------------------------------- extras
 
-    // Without this, MachineBlock.onRemove would drop millions as item entities and forget fluids. A second sneaking break
-    // bypasses the refusal and destroys the contents.
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (!(event.getLevel().getBlockEntity(event.getPos()) instanceof MEHatchBlockEntity hatch)
                 || !hatch.hasUnreachableStock()) {
@@ -939,8 +888,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         return storage == null || !MENetworkTransfer.fits(storage, channel, gridNode.getActionSource());
     }
 
-    // MachineBlock.onRemove drops item slots and voids fluids; giving the network first refusal avoids huge entity drops.
-    // Leftovers go to MI's handling, capped at MAX_DROPPED_STACKS.
     @Override
     public List<ItemStack> dropExtra() {
         MEStorage storage = gridNode.getNetworkStorage();
@@ -951,8 +898,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
             }
         }
 
-        // Only ever set by a warned player's deliberate sneaking break, and consumed here so it cannot outlive
-        // the removal it was granted for.
         if (voidStockOnRemoval) {
             voidStockOnRemoval = false;
             inventory.getItemStacks().forEach(stack -> stack.setAmount(0));
@@ -963,7 +908,6 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
         return super.dropExtra();
     }
 
-    /** MI drops an item channel a few items per entity, so an uncapped million-item channel stalls the server. */
     private void capItemDrops() {
         for (ConfigurableItemStack stack : inventory.getItemStacks()) {
             if (stack.isResourceBlank()) {

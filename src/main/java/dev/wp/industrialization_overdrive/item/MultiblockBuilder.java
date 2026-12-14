@@ -184,7 +184,6 @@ public final class MultiblockBuilder extends Item {
         }
 
         if (IOUtil.isAE2Loaded && machine instanceof MEHatchBlockEntity hatch) {
-            // An ME hatch's slot locks are derived from its channel configuration, so only that is copied.
             tag.put(ME_HATCH_CONFIG_KEY, hatch.saveConfiguration(registries));
             return tag;
         }
@@ -319,7 +318,6 @@ public final class MultiblockBuilder extends Item {
         };
     }
 
-    /** Lifts the paste so the template's lowest block lands on the clicked position; rotation about Y leaves heights alone. */
     public static BlockPos pastePosition(BlockPos clickedPos, Map<BlockPos, IOComponents.BlockData> template) {
         int lowestTemplateY = template.keySet().stream().mapToInt(BlockPos::getY).min().orElse(0);
         return clickedPos.above(Math.max(0, -lowestTemplateY));
@@ -340,7 +338,6 @@ public final class MultiblockBuilder extends Item {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void applyStackSettings(AbstractConfigurableStack target, AbstractConfigurableStack source) {
-        // Apply configuration only, not content (amount/key), except a lock, which must be preserved.
         if (source.isPlayerLocked()) target.playerLock(source.getLockedInstance(), Simulation.ACT);
 
         if (target instanceof ConfigurableItemStack targetItem && source instanceof ConfigurableItemStack sourceItem) {
@@ -365,7 +362,6 @@ public final class MultiblockBuilder extends Item {
         machine.placedBy.onPlaced(player);
         machine.components.forType(ActiveShapeComponent.class, activeShape -> activeShape.readNbt(settings, registries, false));
 
-        // Upgrades and modules were already consumed in survival, so just set them.
         machine.components.forType(UpgradeComponent.class, upgrade -> upgrade.readNbt(settings, registries, false));
         machine.components.forType(RedstoneControlComponent.class, redstone -> redstone.readNbt(settings, registries, false));
         machine.components.forType(OverdriveComponent.class, overdrive -> overdrive.readNbt(settings, registries, false));
@@ -434,7 +430,7 @@ public final class MultiblockBuilder extends Item {
     private void tearDownBlock(Level level, Player player, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         BlockEntity be = level.getBlockEntity(pos);
-        isSilkTouch = true; // silk touch drops while tearing down
+        isSilkTouch = true;
         List<ItemStack> drops = Block.getDrops(state, (ServerLevel) level, pos, be, player, player.getMainHandItem());
         isSilkTouch = false;
         if (be instanceof MachineBlockEntity machine) {
@@ -503,12 +499,10 @@ public final class MultiblockBuilder extends Item {
         return InteractionResult.SUCCESS;
     }
 
-    /** Keyed by item and components, so a filled Upgrade Stacker is only paid for by an identical stack. */
     public static Map<ItemStack, Integer> stackCounts() {
         return new Object2ObjectOpenCustomHashMap<>(ItemStackLinkedSet.TYPE_AND_TAG);
     }
 
-    /** Pays for a copied filled Upgrade Stacker with one the player has (identical first, then fullest) plus loose upgrades; one holding more than the copy is never used, as installing would lose its surplus. */
     private static void topUpUpgradeStackers(Player player, Level level, Map<ItemStack, Integer> requiredBlocks) {
         Item stackerItem = IOItems.UPGRADE_STACKER.get();
         var contentsType = IOComponents.UPGRADE_STACKER_CONTENTS.get();
@@ -543,7 +537,6 @@ public final class MultiblockBuilder extends Item {
                     }
                 }
                 if (best == null) {
-                    // Nothing to top up: ask for the copied stacker itself, so the missing-items list names it.
                     requiredBlocks.merge(wanted, missing, Integer::sum);
                     break;
                 }

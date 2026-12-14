@@ -13,7 +13,6 @@ import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.Nullable;
 
 public final class MEHatchInventoryAccess {
-    /** MI clamps adjusted capacity to 0..64, so anything above marks the slot as uncapped. */
     public static final int UNCAPPED_ITEM_CAPACITY = MEHatchInventories.UNCAPPED_ITEM_CAPACITY;
 
     private static final int MI_MAX_ADJUSTED_CAPACITY = 64;
@@ -21,7 +20,6 @@ public final class MEHatchInventoryAccess {
     private MEHatchInventoryAccess() {
     }
 
-    // A machine lock (running recipe reservation) is left in place.
     public static void unlock(AbstractConfigurableStack<?, ?> stack) {
         if (!stack.isPlayerLocked()) {
             return;
@@ -42,7 +40,6 @@ public final class MEHatchInventoryAccess {
         return adjustedCapacity < 0 ? -(adjustedCapacity + 1) : adjustedCapacity;
     }
 
-    // Sizes <= 64 are stored as -1 - capacity so they stay off MI's vanilla-stack-size path.
     public static void setItemCapacity(ConfigurableItemStack stack, long capacity) {
         int encoded = encodeItemCapacity(capacity);
         if (stack.getAdjustedCapacity() != encoded) {
@@ -61,12 +58,10 @@ public final class MEHatchInventoryAccess {
         return (int) (-1 - Math.max(0L, capacity));
     }
 
-    // Matched by flags, not identity: MI replaces stack objects on every resync.
     public static boolean isMEHatchStack(AbstractConfigurableStack<?, ?> stack) {
         return !stack.canPlayerInsert() && !stack.canPlayerExtract() && !stack.canPlayerLock();
     }
 
-    // Never below what the slot holds: callers subtract the amount from this and would go negative.
     public static int uncappedMaxStackSize(ConfigurableItemStack stack, int original) {
         int adjusted = stack.getAdjustedCapacity();
         return isUncapped(adjusted) ? Math.max(itemCapacity(adjusted), (int) stack.getAmount()) : original;

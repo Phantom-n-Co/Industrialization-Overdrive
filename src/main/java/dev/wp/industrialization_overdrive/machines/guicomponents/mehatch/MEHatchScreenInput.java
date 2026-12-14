@@ -16,7 +16,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-/** Cancelling the {@code Pre} event bypasses the screen's handler, so MI's own scroll-to-adjust-capacity does not also fire on the same notch. */
 public final class MEHatchScreenInput {
     private MEHatchScreenInput() {
     }
@@ -28,7 +27,6 @@ public final class MEHatchScreenInput {
         NeoForge.EVENT_BUS.addListener(ScreenEvent.KeyPressed.Pre.class, MEHatchScreenInput::onKey);
     }
 
-    /** MI's screen only takes buttons from its components, so the interval field is added here. */
     private static void onInit(ScreenEvent.Init.Post event) {
         if (event.getScreen() instanceof MachineScreen screen) {
             MEHatchGuiClient component = screen.getMenu().getComponent(MEHatchGuiClient.class);
@@ -54,7 +52,6 @@ public final class MEHatchScreenInput {
     }
 
     private static void onMouseButton(ScreenEvent.MouseButtonPressed.Pre event) {
-        // A click anywhere but the interval field ends its edit; vanilla only moves focus between widgets.
         MEHatchGuiClient.IntervalField field = intervalField(event.getScreen());
         if (field != null && field.isFocused() && !field.isMouseOver(event.getMouseX(), event.getMouseY())) {
             event.getScreen().setFocused(null);
@@ -64,7 +61,6 @@ public final class MEHatchScreenInput {
         }
     }
 
-    /** While the interval field is edited it takes every key but escape, so typing cannot close the screen or trigger a recipe viewer. */
     private static void onKey(ScreenEvent.KeyPressed.Pre event) {
         MEHatchGuiClient.IntervalField field = intervalField(event.getScreen());
         if (field != null && field.isFocused() && event.getKeyCode() != GLFW.GLFW_KEY_ESCAPE) {
@@ -133,7 +129,6 @@ public final class MEHatchScreenInput {
         new SetMEHatchAmountPacket(containerId(screen), configSlot.getChannel(), isFluid, target).sendToServer();
     }
 
-    // Only the server can open the editor menu.
     private static void openAmountEditor(Screen screen, Slot slot) {
         if (isEditableCell(slot)) {
             MEHatchConfigSlot configSlot = (MEHatchConfigSlot) slot;
@@ -145,7 +140,6 @@ public final class MEHatchScreenInput {
         return ((AbstractContainerScreen<?>) screen).getMenu().containerId;
     }
 
-    /** Ctrl alone doubles or halves; otherwise the result snaps to a multiple of the notch, so up from 17 with shift is 32, not 33. */
     static long target(long amount, boolean isFluid, boolean shift, boolean ctrl, boolean increase) {
         if (ctrl && !shift) {
             return increase ? amount * 2L : amount / 2L;

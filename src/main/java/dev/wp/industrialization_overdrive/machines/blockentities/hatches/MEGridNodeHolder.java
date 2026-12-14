@@ -27,7 +27,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumSet;
 
-// A MachineComponent because MachineBlockEntity.saveAdditional/loadAdditional are final and only persist components.
 public final class MEGridNodeHolder implements MachineComponent.ServerOnly {
     private static final double IDLE_POWER_USAGE = 1.0D;
 
@@ -39,10 +38,8 @@ public final class MEGridNodeHolder implements MachineComponent.ServerOnly {
 
     private boolean destroyed;
 
-    /** Services can only be added before the node is created, hence the storage provider here. */
     public MEGridNodeHolder(BlockEntity owner, ItemLike visualRepresentation, @Nullable IStorageProvider storageProvider) {
         this.owner = owner;
-        // Every setter must run before create(...).
         this.node = GridHelper.createManagedNode(owner, Listener.INSTANCE)
                 .setFlags(GridFlags.REQUIRE_CHANNEL)
                 .setIdlePowerUsage(IDLE_POWER_USAGE)
@@ -69,7 +66,6 @@ public final class MEGridNodeHolder implements MachineComponent.ServerOnly {
         }
     }
 
-    /** Call from {@code GridHelper.onFirstTick}. AE2 throws on a second create; a destroyed holder stays dead. */
     public void create() {
         if (!destroyed && !node.isReady() && owner.getLevel() != null && !owner.getLevel().isClientSide()) {
             node.create(owner.getLevel(), owner.getBlockPos());
@@ -110,7 +106,6 @@ public final class MEGridNodeHolder implements MachineComponent.ServerOnly {
         return node;
     }
 
-    /** Null unless powered with a channel; transfers draw AE like an ME Interface's. */
     @Nullable
     public MEStorage getNetworkStorage() {
         if (!isActive()) {

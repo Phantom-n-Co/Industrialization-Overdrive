@@ -11,10 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Set;
 
-/**
- * Lets the ME Mixed hatches slot into any multiblock position that accepts a plain item OR fluid hatch of
- * the matching direction. Mirrors Yet Another Industrialization's approach for its Mixed Hatch.
- */
 @Mixin(value = HatchFlags.class, remap = false)
 public abstract class HatchFlagsMixin {
     @Inject(method = "allows", at = @At("HEAD"), cancellable = true)

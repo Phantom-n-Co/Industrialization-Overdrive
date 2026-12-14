@@ -206,7 +206,6 @@ public interface IOText {
     @LangKey(text = "Mixed Output Hatch")
     MutableComponent mixedOutputHatch();
 
-    // ME hatch transfer interval
 
     @LangKey(text = "Interval")
     MutableComponent meHatchIntervalLabel();
@@ -230,7 +229,6 @@ public interface IOText {
     @WithStyle("red")
     MutableComponent meHatchIntervalStorageMode();
 
-    // ME output hatch cell slots
 
     @LangKey(text = "Item Storage Cell: buffers the hatch's item outputs")
     @WithStyle("tooltip")
@@ -240,7 +238,6 @@ public interface IOText {
     @WithStyle("tooltip")
     MutableComponent meHatchFluidCellSlot();
 
-    // ME output hatch storage mode and priority
 
     @LangKey(text = "Storage")
     MutableComponent meHatchStorageModeLabel();
@@ -277,7 +274,6 @@ public interface IOText {
     @WithStyle("gray")
     MutableComponent meHatchPriorityInputDescription();
 
-    // ME hatch smart pull
 
     @LangKey(text = "Smart pull")
     MutableComponent meHatchSmartPullLabel();
@@ -298,7 +294,6 @@ public interface IOText {
     @WithStyle("gray")
     MutableComponent meHatchSmartPullRaised(Component configured);
 
-    // ME hatch configuration cell
 
     @LangKey(text = "No item set")
     @WithStyle("tooltip")
@@ -344,7 +339,6 @@ public interface IOText {
     @WithStyle("tooltip")
     MutableComponent meHatchControlClear();
 
-    // ME hatch stock slot
 
     @LangKey(text = "Empty")
     @WithStyle("tooltip")
@@ -384,7 +378,6 @@ public interface IOText {
     @WithStyle("red")
     MutableComponent meHatchBreakWouldLoseStock();
 
-    // ME hatch block tooltip
 
     @LangKey(text = "Keeps each configured resource stocked from the ME network, up to its set amount.")
     @WithStyle("tooltip")

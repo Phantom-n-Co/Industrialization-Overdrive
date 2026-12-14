@@ -22,7 +22,6 @@ class MEHatchPullOrderTest {
 
     @Test
     void ownClaimNeverCountsAgainstItself() {
-        // The puller is among the grid's hatches; its own priority is not higher than itself.
         assertEquals(0, MEHatchPullOrder.reservedAbove(3, List.of(claim(3, 500))));
     }
 

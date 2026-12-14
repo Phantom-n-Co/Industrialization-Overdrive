@@ -47,7 +47,6 @@ public final class IOClient {
 
     public IOClient(IEventBus bus) {
         bus.addListener(RegisterKeyMappingsEvent.class, event -> event.register(MULTIBLOCK_BUILDER_MODE_SWITCH));
-        // AE2's own registration helper, so the screen gets AE2's style for its "set stock amount" dialog.
         bus.addListener(RegisterMenuScreensEvent.class, event -> {
             if (IOUtil.isAE2Loaded) registerMEHatchScreens(event);
         });

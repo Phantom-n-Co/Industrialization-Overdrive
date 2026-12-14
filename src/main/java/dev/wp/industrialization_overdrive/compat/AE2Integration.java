@@ -75,7 +75,6 @@ public class AE2Integration {
         return meProvided;
     }
 
-    /** Every variant of {@code item} the ME system holds (each with its own components), with its count. */
     public static Map<ItemStack, Integer> countInME(Player player, Level level, Item item) {
         Map<ItemStack, Integer> found = MultiblockBuilder.stackCounts();
         MEStorage networkInv = getMEStorage(player, level);

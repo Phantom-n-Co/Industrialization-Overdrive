@@ -34,10 +34,6 @@ public final class CommonRecipesServerDatagenProvider extends RecipesServerDatag
     }
 
 
-    /**
-     * An ME hatch is "the MV-tier MI hatch of the same kind, surrounded by ME Interfaces". Ids are passed
-     * as strings because the MI and AE2 items are not on our classpath as constants.
-     */
     private static void addMEHatchRecipe(String name, String baseHatchId, RecipeOutput output) {
         ShapedRecipeBuilder builder = new ShapedRecipeBuilder();
         builder.pattern(" I ")
@@ -93,7 +89,6 @@ public final class CommonRecipesServerDatagenProvider extends RecipesServerDatag
                 output
         );
 
-        // The ME hatch items don't exist without AE2, so these recipes would fail to parse.
         RecipeOutput meOutput = output.withConditions(new ModLoadedCondition("ae2"));
         addMEHatchRecipe("me_item_input_hatch", "modern_industrialization:advanced_item_input_hatch", meOutput);
         addMEHatchRecipe("me_item_output_hatch", "modern_industrialization:advanced_item_output_hatch", meOutput);

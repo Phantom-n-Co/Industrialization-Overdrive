@@ -1,6 +1,5 @@
 package dev.wp.industrialization_overdrive.machines.blockentities.hatches;
 
-/** A hatch leaves alone what strictly higher-priority hatches on the grid still need; equal priorities don't reserve against each other. */
 final class MEHatchPullOrder {
     private MEHatchPullOrder() {
     }

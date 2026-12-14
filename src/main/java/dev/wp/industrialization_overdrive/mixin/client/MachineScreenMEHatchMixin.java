@@ -17,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** AE2-style rendering of ME hatch slots on MI's machine screen; inert for every other machine. */
 @Mixin(MachineScreen.class)
 public abstract class MachineScreenMEHatchMixin extends MIHandledScreen<MachineMenuClient> {
     private MachineScreenMEHatchMixin(MachineMenuClient menu, Inventory inventory, Component title) {

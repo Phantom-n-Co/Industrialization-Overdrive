@@ -25,7 +25,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.function.Supplier;
 
-/** Cell slot of an ME output hatch; AE2 cells only write back on {@link StorageCell#persist()}, so persist whenever the stack leaves. */
 public final class MEHatchCellHost extends SimpleItemStackComponent implements ISaveProvider {
     private static final ResourceLocation ATLAS = IO.id("textures/gui/container/me_hatch_slot_atlas.png");
 
@@ -49,7 +48,6 @@ public final class MEHatchCellHost extends SimpleItemStackComponent implements I
     public static void init() {
     }
 
-    /** Accepts AE2 cells not in {@link IOTags.Items#ME_OUTPUT_HATCH_CELL_BLACKLIST}; basic cells must match the slot's kind, other handlers' cells fit either. */
     public static boolean accepts(ItemStack stack, AEKeyType kind) {
         if (stack.isEmpty() || stack.is(IOTags.Items.ME_OUTPUT_HATCH_CELL_BLACKLIST)) {
             return false;
@@ -135,7 +133,6 @@ public final class MEHatchCellHost extends SimpleItemStackComponent implements I
         invalidate();
     }
 
-    // MI's slot writes back a copy of the stack after every click; keep the open cell so contents aren't lost to a reopen.
     private boolean isSameCell(ItemStack replacement) {
         persist();
         return !stack.isEmpty() && ItemStack.isSameItemSameComponents(stack, replacement)
@@ -154,7 +151,6 @@ public final class MEHatchCellHost extends SimpleItemStackComponent implements I
         changed = true;
     }
 
-    /** Storage-mode view of an output hatch's cell: extract-only, reading the host's current cell on every call (no remount on swap). */
     static final class ExtractOnlyStorage implements MEStorage {
         private final MEHatchCellHost host;
 

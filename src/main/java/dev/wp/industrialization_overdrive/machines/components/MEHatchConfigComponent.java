@@ -9,13 +9,11 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import org.jetbrains.annotations.Nullable;
 
-/** Persisted per-channel item/fluid configuration of an ME hatch, plus its interval, smart pull, storage mode and priority. */
 public final class MEHatchConfigComponent implements MachineComponent.ServerOnly {
     public static final int CHANNEL_COUNT = MEHatchInventories.CHANNEL_COUNT;
 
     public static final long MAX_ITEM_AMOUNT = Integer.MAX_VALUE;
 
-    /** In millibuckets. */
     public static final long MAX_FLUID_AMOUNT = MEHatchInventories.OUTPUT_FLUID_CAPACITY;
 
     public static final int MAX_TRANSFER_INTERVAL = 1200;
@@ -34,7 +32,6 @@ public final class MEHatchConfigComponent implements MachineComponent.ServerOnly
 
     private boolean smartPull = true;
 
-    /** Output hatch offers its cells as extract-only storage instead of pushing (off = Push mode). */
     private boolean storageMode;
 
     private int priority;
@@ -97,7 +94,6 @@ public final class MEHatchConfigComponent implements MachineComponent.ServerOnly
     public void readNbt(CompoundTag tag, HolderLookup.Provider registries, boolean isUpgradingMachine) {
         readConfigs(false, itemConfigs, tag.getList(ITEM_CONFIGS_KEY, Tag.TAG_COMPOUND), registries);
         readConfigs(true, fluidConfigs, tag.getList(FLUID_CONFIGS_KEY, Tag.TAG_COMPOUND), registries);
-        // Older saves lack the interval/smart pull keys: keep the defaults.
         if (tag.getInt(TRANSFER_INTERVAL_KEY) > 0) {
             setTransferInterval(tag.getInt(TRANSFER_INTERVAL_KEY));
         }
@@ -146,7 +142,6 @@ public final class MEHatchConfigComponent implements MachineComponent.ServerOnly
                     try {
                         config = GenericStack.readTag(registries, configTag);
                     } catch (RuntimeException ignored) {
-                        // Malformed or removed AE key: treat as missing.
                     }
                 }
             }

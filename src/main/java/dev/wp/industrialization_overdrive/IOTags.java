@@ -21,7 +21,6 @@ public class IOTags {
 
     public final static class Items {
         public final static TagKey<Item> MULTI_PROCESSING_ARRAY_BLACKLIST = IOTags.MULTI_PROCESSING_ARRAY_BLACKLIST;
-        /** Storage cells an ME output hatch refuses as its buffer; empty by default. */
         public final static TagKey<Item> ME_OUTPUT_HATCH_CELL_BLACKLIST = IOTags.ME_OUTPUT_HATCH_CELL_BLACKLIST;
     }
 

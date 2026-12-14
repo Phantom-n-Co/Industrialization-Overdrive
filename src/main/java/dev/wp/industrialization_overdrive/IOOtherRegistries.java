@@ -28,7 +28,6 @@ public final class IOOtherRegistries {
     public static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(Registries.MENU, IO.ID);
 
     static {
-        // Built by AE2's MenuTypeBuilder, which also wires AE2's opener; only the vanilla registration is ours.
         if (IOUtil.isAE2Loaded) MENU_TYPES.register("me_hatch_amount", () -> MEHatchAmountMenu.TYPE);
     }
 

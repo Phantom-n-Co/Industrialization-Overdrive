@@ -8,11 +8,9 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import java.util.List;
 import java.util.Set;
 
-// Lives outside the mixin package (Mixin forbids loading classes from it) and cannot use IOUtil: ModList is not ready at mixin time.
 public final class IOMixinPlugin implements IMixinConfigPlugin {
     private static final String MIXIN_PACKAGE = "dev.wp.industrialization_overdrive.mixin.";
 
-    // Mixins that only serve ME hatches and reference their classes.
     private static final Set<String> ME_HATCH_MIXINS = Set.of(
             "ConfigurableItemStackCapacityMixin",
             "ConfigurableScreenHandlerMEHatchMixin",

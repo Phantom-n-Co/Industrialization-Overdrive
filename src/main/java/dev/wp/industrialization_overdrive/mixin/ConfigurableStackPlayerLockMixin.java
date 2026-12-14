@@ -13,11 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * ME hatch slot locks mirror the channel configuration: recipe-viewer drags ({@code playerLock}) are refused, and a
- * controller's "lock recipe" ({@code playerLockNoOverride}) configures the channel instead. Also carries the
- * {@link MEHatchSlot} back-reference the lock path uses.
- */
 @Mixin(value = AbstractConfigurableStack.class, remap = false)
 public abstract class ConfigurableStackPlayerLockMixin implements MEHatchSlot {
     @Unique
@@ -41,7 +36,6 @@ public abstract class ConfigurableStackPlayerLockMixin implements MEHatchSlot {
         }
     }
 
-    // Reached only for slots with an empty lock (an unconfigured ME channel); reporting capacity claims the slot.
     @WrapOperation(method = "playerLockNoOverride",
             at = @At(value = "INVOKE",
                     target = "Laztech/modern_industrialization/inventory/AbstractConfigurableStack;getTotalCapacityFor(Ljava/lang/Object;)J"))

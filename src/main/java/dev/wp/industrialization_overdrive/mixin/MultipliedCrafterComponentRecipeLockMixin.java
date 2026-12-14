@@ -8,10 +8,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.swedz.tesseract.neoforge.compat.mi.component.craft.multiplied.MultipliedCrafterComponent;
 import org.spongepowered.asm.mixin.Mixin;
 
-/**
- * Locks a recipe on a batching (multiplied) crafter with its maximum batch size in effect, so ME input channels
- * the lock configures stock a full batch; see {@link MEHatchDemand}.
- */
 @Mixin(value = MultipliedCrafterComponent.class, remap = false)
 public abstract class MultipliedCrafterComponentRecipeLockMixin {
     @WrapMethod(method = "lockRecipe")

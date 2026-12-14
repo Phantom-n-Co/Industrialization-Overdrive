@@ -16,16 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 
 import java.util.List;
 
-/**
- * Stands in for {@link MEHatchBlockEntity} when AE2 is absent: a plain MI hatch with the same slots that carries the
- * full hatch's ME data through load and save untouched, so it is all there when AE2 returns. No AE2 imports here or in
- * anything this class reaches.
- */
 public final class InertMEHatchBlockEntity extends HatchBlockEntity {
-    /**
-     * Every key the full hatch's own components write (MEGridNodeHolder, MEHatchConfigComponent, MEHatchCellHost). Keys
-     * MI owns, such as the inventory and orientation, must stay out. Keep in step with those components.
-     */
     static final List<String> ME_KEYS = List.of(
             "meGridNode",
             "meItemConfigs", "meFluidConfigs", "meTransferInterval", "meSmartPull", "meStorageMode", "mePriority",

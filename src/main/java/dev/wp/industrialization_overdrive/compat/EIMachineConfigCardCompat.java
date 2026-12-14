@@ -16,7 +16,6 @@ import net.swedz.extended_industrialization.item.machineconfig.event.MachineConf
 import net.swedz.extended_industrialization.item.machineconfig.event.MachineConfigCardSaveEvent;
 import org.jetbrains.annotations.Nullable;
 
-// Carries an ME hatch's channel configuration on EI's machine config card, as a component of ours next to EI's.
 public final class EIMachineConfigCardCompat {
     private EIMachineConfigCardCompat() {
     }
@@ -41,7 +40,6 @@ public final class EIMachineConfigCardCompat {
         }
     }
 
-    // Cancelling the simulation makes EI refuse the whole card, so a config the hatch can't take is never half-applied.
     private static void onApply(MachineConfigCardApplyEvent event) {
         if (!(event.getTargetMachine() instanceof MEHatchBlockEntity hatch)) {
             return;
@@ -57,7 +55,6 @@ public final class EIMachineConfigCardCompat {
         }
     }
 
-    // The event carries no stack: EI applies from the used hand, or the offhand when placing (main hand holds the block).
     private static @Nullable ItemStack heldCard(Player player) {
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = player.getItemInHand(hand);

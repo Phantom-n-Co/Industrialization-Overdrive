@@ -89,10 +89,8 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
             MEHatchConfigSlot.addRow(menu, null, true, params, mixed, i -> config(true, i), i -> stock(true, i));
         }
 
-        // The stock row is drawn by the render mixin, which recognises ME hatch menus from their own slots so it survives MI's re-syncs.
     }
 
-    // Derived from the live slot list: MI replaces stack list entries on every sync, so cached references go stale.
     public static boolean isMEHatchMenu(AbstractContainerMenu menu) {
         for (Slot slot : menu.slots) {
             if (slot instanceof MEHatchConfigSlot) {
@@ -114,7 +112,6 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
         return Math.max(config.amount(), (fluid ? data.fluidTarget() : data.itemTarget()).get(index));
     }
 
-    // An output hatch with none configured accepts any output (see MEHatchBlockEntity.isOpenOutput).
     private boolean anyConfigured() {
         return data.itemConfig().stream().anyMatch(Objects::nonNull)
                 || data.fluidConfig().stream().anyMatch(Objects::nonNull);
@@ -163,7 +160,6 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
                 }
             }
 
-            /** {@code state} is read every frame: MI replaces {@code data} on each sync, so do not bind it as a method reference. */
             private void addToggle(ButtonContainer container, Component label, BooleanSupplier state,
                     Consumer<Integer> onClick, Supplier<List<Component>> tooltip, BooleanSupplier warning) {
                 Font font = Minecraft.getInstance().font;
@@ -232,7 +228,6 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
                     int x = MEHatchConfigSlot.channelX(index);
                     int y = MEHatchConfigSlot.configY(fluid, mixed);
 
-                    // The cog sits in a strip above the cell, not inside it, so it does not fight the cell for clicks.
                     if (params) {
                         container.addButton(
                                 x,
@@ -247,7 +242,6 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
                                 () -> config(fluid, channel) != null);
                     }
 
-                    // Assignment and clearing are not buttons: a Button only takes left clicks; they go through ConfigurableScreenHandlerMEHatchMixin.
                 }
             }
 
@@ -431,9 +425,7 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
         return Component.literal(abbreviated.digit() + " / " + abbreviated.maxDigit() + " " + abbreviated.unit());
     }
 
-    // ---------------------------------------------------------------- stock rendering
 
-    /** Membership is decided per menu, not by slot/stack identity: MI replaces the entries of its stack lists on sync, so identity registries go stale. */
     public static boolean isHandledSlot(@Nullable AbstractContainerMenu menu, Slot slot) {
         if (slot instanceof MEHatchConfigSlot) {
             return true;
@@ -445,7 +437,6 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
                 || slot instanceof ConfigurableFluidStack.ConfigurableFluidSlot;
     }
 
-    // Drawn in the slot pass to avoid double painting; the amount comes from MI's backing stack since a rendered ItemStack count saturates.
     public static void renderSlot(GuiGraphics graphics, @Nullable AbstractContainerMenu menu, Slot slot) {
         renderLockFrame(graphics, menu, slot);
         GenericStack shown;
@@ -480,11 +471,9 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
         graphics.fillGradient(RenderType.guiOverlay(), x, y, x + 16, y + 16, 0x669CD3FF, 0x669CD3FF, 0);
     }
 
-    // MI's slot_atlas lock-frame ring colours: player lock, machine lock.
     private static final int PLAYER_LOCK_COLOUR = 0xFFC44E26;
     private static final int MACHINE_LOCK_COLOUR = 0xFFA0731F;
 
-    /** Drawn here, not via MI's atlas, so the hatch background's slot fill stays; MI would also rank the player lock above a reservation. */
     private static void renderLockFrame(GuiGraphics graphics, @Nullable AbstractContainerMenu menu, Slot slot) {
         if (slot instanceof MEHatchConfigSlot) {
             return;
@@ -496,7 +485,6 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
         }
     }
 
-    /** None: the hatch background already draws every frame (see the renderer above). */
     public static @Nullable ResourceLocation backgroundAtlas(AbstractContainerMenu menu, BackgroundRenderedSlot slot,
             @Nullable ResourceLocation original) {
         return slot instanceof Slot menuSlot && isHandledSlot(menu, menuSlot) ? null : original;
@@ -528,7 +516,6 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
                 : null;
     }
 
-    /** Located via the config cell: MI's slot cannot be the source, {@code getCapacity} clamps to the item's max stack size. */
     private static @Nullable GenericStack stockOf(@Nullable AbstractContainerMenu menu, Slot slot) {
         MEHatchConfigSlot configSlot = configSlotOf(menu, slot);
         return configSlot == null ? null : configSlot.displayedStock();
@@ -565,7 +552,6 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
                 : slot instanceof ConfigurableItemStack.ConfigurableItemSlot;
     }
 
-    // ---------------------------------------------------------------- interval field
 
     public static final class IntervalField extends AETextField {
         static final int X = 128;
@@ -573,18 +559,15 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
         static final int WIDTH = 34;
         static final int HEIGHT = 12;
 
-        // AE2's TEXTFIELD_TEXT and TEXTFIELD_ERROR palette colours.
         private static final int VALID_COLOUR = 0xF2F2F2;
         private static final int INVALID_COLOUR = 0xFF1900;
 
         private final MachineScreen screen;
         private final MEHatchGuiClient component;
 
-        /** The synced value last written into the field, so a stale sync does not overwrite a fresher edit. */
         private int shown = -1;
 
         public IntervalField(MachineScreen screen, MEHatchGuiClient component) {
-            // Any AE2 screen style works: the field only reads the shared palette from it.
             super(StyleManager.loadStyleDoc("/screens/priority.json"), Minecraft.getInstance().font,
                     screen.x() + X, screen.y() + Y, WIDTH, HEIGHT);
             setBordered(false);
@@ -633,7 +616,6 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
 
         private void send(int ticks) {
             int clamped = Math.clamp(ticks, 1, MEHatchConfigComponent.MAX_TRANSFER_INTERVAL);
-            // Keep showing the new value until the server's sync replaces the old one.
             shown = component.transferInterval();
             setValue(Integer.toString(clamped));
             if (clamped != component.transferInterval()) {
@@ -655,7 +637,6 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
         }
 
         private static int parse(String text) {
-            // The filter allows digits only, and the length limit keeps the number well inside an int.
             return text.isEmpty() ? -1 : Integer.parseInt(text);
         }
     }

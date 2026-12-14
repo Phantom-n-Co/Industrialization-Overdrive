@@ -12,10 +12,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.swedz.tesseract.neoforge.compat.mi.hook.context.listener.HatchMIHookContext;
 
-/**
- * ME hatch registration. Registered with or without AE2 so placed hatches survive its absence: without it they are
- * {@link InertMEHatchBlockEntity}. Nothing here may load an AE2-dependent class unless {@link IOUtil#isAE2Loaded}.
- */
 public final class IOMEMachines {
     public static void hatches(HatchMIHookContext hook) {
         registerMEHatchPair(hook, "me_item", "ME Item", MEHatchType.ITEM, "me_hatch_item");
@@ -28,11 +24,7 @@ public final class IOMEMachines {
         hook.builder(name, englishName)
                 .creator(MEHatchBlock::new)
                 .special((bep, input, machineId) -> createHatch(bep, machineId, hatchType, input), true)
-                // MachineCasings has no MV constant; CableTier.MV.casing is what MI's own advanced hatches use.
-                // No front overlay: MI's output overlay already marks the face that matters.
                 .builtinModel(CableTier.MV.casing, overlayFolder, model -> model.front(false))
-                // Only the grid node capability: item/fluid handlers would let pipes, hoppers and storage buses connect
-                // (ItemNetworkNode.canConnect, FluidNetworkNode.canConnect).
                 .registrator(IOMEMachines::registerGridNodeApi)
                 .registerMachine();
     }
@@ -48,7 +40,6 @@ public final class IOMEMachines {
         if (IOUtil.isAE2Loaded) FullHatch.registerGridNodeApi(type);
     }
 
-    // Separate class so the JVM only loads the AE2-dependent hatch once a call here actually runs.
     private static final class FullHatch {
         static HatchBlockEntity create(BEP bep, ResourceLocation machineId, MEHatchType hatchType, boolean input) {
             return new MEHatchBlockEntity(bep, MEHatchInventories.guiParameters(machineId, hatchType), hatchType, input,

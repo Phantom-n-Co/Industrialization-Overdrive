@@ -20,11 +20,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 
-/**
- * Smart pull: per-channel stock sized to the controller's running recipe until the next transfer. Cycles are timed
- * at full-efficiency speed (efficiency can rise between transfers) and batching crafters at their max batch; the
- * configured amount stays the minimum, and the last targets are held a few transfers after the recipe stops.
- */
 public final class MEHatchDemand {
     private static int batchSize = 1;
 
@@ -33,11 +28,6 @@ public final class MEHatchDemand {
 
     private long holdUntil = Long.MIN_VALUE;
 
-    /**
-     * Batch size a controller's recipe lock is applied for, so a lock-configured ME input channel stocks a whole batch.
-     * MI's lock loop has no notion of batching; the batching crafter publishes its max here during {@code lockRecipe}
-     * (server thread only).
-     */
     public static void withBatchSize(int maxBatchSize, Runnable lock) {
         int previous = batchSize;
         batchSize = Math.max(1, maxBatchSize);
@@ -72,7 +62,6 @@ public final class MEHatchDemand {
         }
         holdUntil = now + (long) IO.config().meHatches().smartPullHoldIntervals() * interval;
 
-        // The cycles that start before the next transfer, plus the one waiting for it.
         long cycles = Math.ceilDiv(interval, cycle.ticks()) + 1;
         for (int index = 0; index < MEHatchConfigComponent.CHANNEL_COUNT; index++) {
             itemDemand[index] = demand(cycle, configuration.getConfig(false, index), cycles, false);

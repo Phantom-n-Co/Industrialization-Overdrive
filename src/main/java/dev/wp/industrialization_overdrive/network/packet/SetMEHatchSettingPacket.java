@@ -9,14 +9,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.swedz.tesseract.neoforge.packet.PacketContext;
 
-/** Changes one setting of the ME hatch in the player's open menu; the hatch's setters validate the value. */
 public record SetMEHatchSettingPacket(int syncId, Setting setting, int value) implements IOCustomPacket {
     public enum Setting {
-        /** Transfer interval, in ticks. */
         INTERVAL,
-        /** Smart pull on or off (0 or 1). */
         SMART_PULL,
-        /** Push or Storage mode of an output hatch (0 or 1). */
         STORAGE_MODE
     }
 
