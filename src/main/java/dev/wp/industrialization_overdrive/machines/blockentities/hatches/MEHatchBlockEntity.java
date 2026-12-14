@@ -2,6 +2,7 @@ package dev.wp.industrialization_overdrive.machines.blockentities.hatches;
 
 import appeng.api.AECapabilities;
 import appeng.api.config.Actionable;
+import appeng.api.config.IncludeExclude;
 import appeng.api.networking.GridHelper;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridNode;
@@ -12,6 +13,7 @@ import appeng.helpers.IPriorityHost;
 import appeng.menu.ISubMenu;
 import appeng.menu.MenuOpener;
 import appeng.menu.locator.MenuLocators;
+import appeng.me.cells.BasicCellInventory;
 import appeng.me.helpers.IGridConnectedBlockEntity;
 import appeng.api.storage.MEStorage;
 import appeng.api.storage.cells.StorageCell;
@@ -305,6 +307,8 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
 
     private void applySlotRules() {
         boolean open = isOpenOutput();
+        List<AEKey> itemPartition = open ? partitionKeys(false) : null;
+        List<AEKey> fluidPartition = open ? partitionKeys(true) : null;
         List<ConfigurableItemStack> itemSlots = inventory.getItemStacks();
         for (int index = 0; index < itemSlots.size() && index < MEHatchConfigComponent.CHANNEL_COUNT; index++) {
             ConfigurableItemStack slot = itemSlots.get(index);
@@ -313,7 +317,9 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
             } else {
                 syncItemCapacity(slot, outputItemCapacity[index]);
             }
-            if (open) {
+            if (itemPartition != null) {
+                MEHatchInventoryAccess.lockToConfig(slot, partitionConfig(itemPartition, index));
+            } else if (open) {
                 MEHatchInventoryAccess.unlock(slot);
             } else {
                 MEHatchInventoryAccess.lockToConfig(slot, configuration.getConfig(false, index));
@@ -325,13 +331,31 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
             ConfigurableFluidStack slot = fluidSlots.get(index);
             GenericStack config = configuration.getConfig(true, index);
             syncFluidCapacity(slot, fluidCapacityFor(index, config, open));
-            if (open) {
+            if (fluidPartition != null) {
+                MEHatchInventoryAccess.lockToConfig(slot, partitionConfig(fluidPartition, index));
+            } else if (open) {
                 MEHatchInventoryAccess.unlock(slot);
             } else {
                 MEHatchInventoryAccess.lockToConfig(slot, config);
             }
             bindChannel(slot, fluidChannelRefs[index]);
         }
+    }
+
+    private @Nullable List<AEKey> partitionKeys(boolean fluid) {
+        if (input || !configuration.isStorageMode()) {
+            return null;
+        }
+        if (!(cellOf(fluid ? fluidCell : itemCell) instanceof BasicCellInventory cell)
+                || cell.getPartitionListMode() != IncludeExclude.WHITELIST) {
+            return null;
+        }
+        List<AEKey> keys = new ArrayList<>(cell.getConfigInventory().keySet());
+        return keys.isEmpty() ? null : keys;
+    }
+
+    private static @Nullable GenericStack partitionConfig(List<AEKey> keys, int index) {
+        return index < keys.size() ? new GenericStack(keys.get(index), 1) : null;
     }
 
     private boolean isOpenOutput() {
@@ -682,7 +706,7 @@ public class MEHatchBlockEntity extends HatchBlockEntity implements IGridConnect
                 MENetworkTransfer.pull(storage, channel, demand.target(fluid, index, config),
                         () -> pullLimit(storage, config.what()), gridNode.getActionSource());
             }
-        } else {
+        } else if (!configuration.isStorageMode() || cellOf(fluid ? fluidCell : itemCell) == null) {
             MENetworkTransfer.drain(storage, channel, gridNode.getActionSource());
         }
     }
