@@ -1,4 +1,4 @@
-package dev.wp.industrialization_overdrive.mixin.client;
+package dev.wp.industrialization_overdrive.mixin.mehatch;
 
 import aztech.modern_industrialization.client.machines.gui.MachineMenuClient;
 import aztech.modern_industrialization.client.machines.gui.MachineScreen;
@@ -18,34 +18,32 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MachineScreen.class)
-public abstract class MachineScreenMEHatchMixin extends MIHandledScreen<MachineMenuClient> {
-    private MachineScreenMEHatchMixin(MachineMenuClient menu, Inventory inventory, Component title) {
+public abstract class MachineScreenMixin extends MIHandledScreen<MachineMenuClient> {
+    private MachineScreenMixin(MachineMenuClient menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
     }
 
     @Override
-    protected void renderSlotHighlight(GuiGraphics guiGraphics, Slot slot, int mouseX, int mouseY, float partialTick) {
-        if (MEHatchGuiClient.isMEHatchMenu(getMenu())) {
-            MEHatchGuiClient.renderSlotHighlight(guiGraphics, slot);
-        } else {
-            super.renderSlotHighlight(guiGraphics, slot, mouseX, mouseY, partialTick);
-        }
+    protected void renderSlotHighlight(GuiGraphics graphics, Slot slot, int mouseX, int mouseY, float partialTick) {
+        if (getMenu().getComponent(MEHatchGuiClient.class) != null) MEHatchGuiClient.renderSlotHighlight(graphics, slot);
+        else super.renderSlotHighlight(graphics, slot, mouseX, mouseY, partialTick);
     }
+
     @Inject(method = "renderSlot", at = @At("HEAD"), cancellable = true, remap = false)
-    private void io_renderMEHatchSlot(GuiGraphics guiGraphics, Slot slot, CallbackInfo ci) {
-        MachineScreen self = (MachineScreen) (Object) this;
-        if (!MEHatchGuiClient.isHandledSlot(self.getMenu(), slot)) {
-            return;
+    private void io_renderChannelSlot(GuiGraphics graphics, Slot slot, CallbackInfo ci) {
+        MEHatchGuiClient hatch = getMenu().getComponent(MEHatchGuiClient.class);
+        if (hatch != null && MEHatchGuiClient.isChannelSlot(slot)) {
+            ci.cancel();
+            hatch.renderSlot(graphics, slot);
         }
-        ci.cancel();
-        MEHatchGuiClient.renderSlot(guiGraphics, self.getMenu(), slot);
     }
 
     @WrapOperation(method = "renderConfigurableSlotBackgrounds", remap = false,
             at = @At(value = "INVOKE",
                     target = "Laztech/modern_industrialization/inventory/BackgroundRenderedSlot;getBackgroundAtlasLocation()Lnet/minecraft/resources/ResourceLocation;"))
-    private ResourceLocation io_meHatchSlotBackground(BackgroundRenderedSlot slot, Operation<ResourceLocation> original) {
-        MachineScreen self = (MachineScreen) (Object) this;
-        return MEHatchGuiClient.backgroundAtlas(self.getMenu(), slot, original.call(slot));
+    private ResourceLocation io_hideChannelSlotBackground(BackgroundRenderedSlot slot, Operation<ResourceLocation> original) {
+        return getMenu().getComponent(MEHatchGuiClient.class) != null && MEHatchGuiClient.isChannelSlot((Slot) slot)
+                ? null
+                : original.call(slot);
     }
 }

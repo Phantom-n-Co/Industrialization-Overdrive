@@ -56,8 +56,10 @@ public final class MEGridNodeHolder implements MachineComponent.ServerOnly {
         return !destroyed && node.isActive();
     }
 
-    public @Nullable IGrid getGrid() {
-        return isActive() ? node.getGrid() : null;
+    @Nullable
+    MEHatchPulls getPulls() {
+        IGrid grid = destroyed ? null : node.getGrid();
+        return grid == null ? null : grid.getService(MEHatchPulls.class);
     }
 
     public void requestStorageUpdate() {

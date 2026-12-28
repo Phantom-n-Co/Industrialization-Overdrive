@@ -1,4 +1,4 @@
-package dev.wp.industrialization_overdrive.mixin;
+package dev.wp.industrialization_overdrive.mixin.mehatch;
 
 import aztech.modern_industrialization.machines.models.MachineCasing;
 import aztech.modern_industrialization.machines.multiblocks.HatchBlockEntity;
@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = ShapeMatcher.class, remap = false)
-public abstract class ShapeMatcherControllerLinkMixin {
+public abstract class ShapeMatcherMixin {
     @Shadow
     @Final
     protected BlockPos controllerPos;
@@ -21,10 +21,8 @@ public abstract class ShapeMatcherControllerLinkMixin {
     @WrapOperation(method = "rematch",
             at = @At(value = "INVOKE",
                     target = "Laztech/modern_industrialization/machines/multiblocks/HatchBlockEntity;link(Laztech/modern_industrialization/machines/models/MachineCasing;)V"))
-    private void io_linkMEHatchController(HatchBlockEntity hatch, MachineCasing casing, Operation<Void> original) {
+    private void io_linkController(HatchBlockEntity hatch, MachineCasing casing, Operation<Void> original) {
         original.call(hatch, casing);
-        if (hatch instanceof MEHatchBlockEntity meHatch) {
-            meHatch.linkController(controllerPos);
-        }
+        if (hatch instanceof MEHatchBlockEntity meHatch) meHatch.linkController(controllerPos);
     }
 }

@@ -39,15 +39,9 @@ public record OpenMEHatchEditorPacket(int syncId, Editor editor, int index, bool
 
     @Override
     public void handle(PacketContext ctx) {
-        ctx.assertServerbound();
-        if (!(ctx.getPlayer() instanceof ServerPlayer player)) {
-            return;
-        }
-
-        MEHatchBlockEntity hatch = MEHatchBlockEntity.getActiveHatch(player, syncId);
-        if (hatch == null) {
-            return;
-        }
+        MEHatchBlockEntity hatch = MEHatchBlockEntity.openedBy(ctx, syncId);
+        if (hatch == null) return;
+        ServerPlayer player = (ServerPlayer) ctx.getPlayer();
         switch (editor) {
             case AMOUNT -> MEHatchAmountMenu.open(player, hatch, fluid, index);
             case PRIORITY -> hatch.openEditor(player, PriorityMenu.TYPE);

@@ -5,7 +5,6 @@ import dev.wp.industrialization_overdrive.network.IOCustomPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.server.level.ServerPlayer;
 import net.swedz.tesseract.neoforge.packet.PacketContext;
 
 public record SetMEHatchAmountPacket(int syncId, int index, boolean fluid, long amount) implements IOCustomPacket {
@@ -22,16 +21,7 @@ public record SetMEHatchAmountPacket(int syncId, int index, boolean fluid, long 
 
     @Override
     public void handle(PacketContext ctx) {
-        ctx.assertServerbound();
-        if (!(ctx.getPlayer() instanceof ServerPlayer player) || amount <= 0) {
-            return;
-        }
-
-        MEHatchBlockEntity hatch = MEHatchBlockEntity.getActiveHatch(player, syncId);
-        if (hatch == null) {
-            return;
-        }
-
-        hatch.setInputTarget(fluid, index, amount);
+        MEHatchBlockEntity hatch = MEHatchBlockEntity.openedBy(ctx, syncId);
+        if (hatch != null) hatch.setInputTarget(fluid, index, amount);
     }
 }

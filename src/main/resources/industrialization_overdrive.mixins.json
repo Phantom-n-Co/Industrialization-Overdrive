@@ -6,24 +6,24 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "accessor.AbstractConfigurableStackAccessor",
-    "accessor.ConfigurableItemStackAccessor",
     "accessor.SlotPanelAccessor",
     "accessor.AbstractMultipliedCraftingMultiblockAccessor",
     "accessor.CrafterRecipeEnergyAccessor",
     "AbstractElectricMultipliedCraftingMultiblockMixin",
-    "ConfigurableItemStackCapacityMixin",
-    "CrafterComponentHelperUncappedOutputMixin",
-    "CrafterComponentUncappedOutputMixin",
-    "CrafterOutputLockCheckMixin",
-    "ConfigurableScreenHandlerMEHatchMixin",
-    "ConfigurableStackPlayerLockMixin",
     "HatchFlagsMixin",
-    "MultipliedCrafterComponentRecipeLockMixin",
-    "ShapeMatcherControllerLinkMixin",
-    "SlotPanelUpgradeStackerMixin"
+    "SlotPanelUpgradeStackerMixin",
+    "mehatch.AbstractConfigurableStackMixin",
+    "mehatch.ConfigurableFluidStackMixin",
+    "mehatch.ConfigurableItemStackMixin",
+    "mehatch.ConfigurableScreenHandlerMixin",
+    "mehatch.CrafterComponentHelperMixin",
+    "mehatch.CrafterComponentMixin",
+    "mehatch.CrafterOutputLockCheckMixin",
+    "mehatch.MultipliedCrafterComponentMixin",
+    "mehatch.ShapeMatcherMixin"
   ],
   "client": [
-    "client.MachineScreenMEHatchMixin"
+    "mehatch.MachineScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

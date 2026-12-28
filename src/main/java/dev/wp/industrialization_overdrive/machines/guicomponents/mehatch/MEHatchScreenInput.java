@@ -2,15 +2,12 @@ package dev.wp.industrialization_overdrive.machines.guicomponents.mehatch;
 
 import appeng.api.stacks.GenericStack;
 import aztech.modern_industrialization.client.machines.gui.MachineScreen;
-import dev.wp.industrialization_overdrive.machines.components.MEHatchConfigComponent;
+import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchInventories;
 import dev.wp.industrialization_overdrive.network.packet.OpenMEHatchEditorPacket;
 import dev.wp.industrialization_overdrive.network.packet.SetMEHatchAmountPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.world.inventory.Slot;
-import net.neoforged.bus.api.ICancellableEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
@@ -27,42 +24,61 @@ public final class MEHatchScreenInput {
         NeoForge.EVENT_BUS.addListener(ScreenEvent.KeyPressed.Pre.class, MEHatchScreenInput::onKey);
     }
 
-    private static void onInit(ScreenEvent.Init.Post event) {
-        if (event.getScreen() instanceof MachineScreen screen) {
-            MEHatchGuiClient component = screen.getMenu().getComponent(MEHatchGuiClient.class);
-            if (component != null) {
-                event.addListener(new MEHatchGuiClient.IntervalField(screen, component));
-            }
+    private static @Nullable MEHatchGuiClient hatchOf(Screen screen) {
+        return screen instanceof MachineScreen machine ? machine.getMenu().getComponent(MEHatchGuiClient.class) : null;
+    }
+
+    private static @Nullable MEHatchIntervalField intervalField(Screen screen) {
+        for (GuiEventListener child : screen.children()) {
+            if (child instanceof MEHatchIntervalField field) return field;
         }
+        return null;
+    }
+
+    private static @Nullable HoveredTarget hoveredTarget(Screen screen) {
+        MEHatchGuiClient hatch = hatchOf(screen);
+        if (hatch == null || !hatch.isInput()
+                || !(((MachineScreen) screen).getSlotUnderMouse() instanceof MEHatchConfigSlot slot)) {
+            return null;
+        }
+        GenericStack config = hatch.channel(slot.isFluid(), slot.getChannel()).config();
+        return config == null ? null : new HoveredTarget(((MachineScreen) screen).getMenu().containerId, slot, config.amount());
+    }
+
+    private static void onInit(ScreenEvent.Init.Post event) {
+        MEHatchGuiClient hatch = hatchOf(event.getScreen());
+        if (hatch != null) event.addListener(new MEHatchIntervalField((MachineScreen) event.getScreen(), hatch));
     }
 
     private static void onScroll(ScreenEvent.MouseScrolled.Pre event) {
-        MEHatchGuiClient.IntervalField field = intervalField(event.getScreen());
-        if (field != null && field.isMouseOver(event.getMouseX(), event.getMouseY()) && event.getScrollDeltaY() != 0.0D) {
+        if (event.getScrollDeltaY() == 0.0D) return;
+        boolean increase = event.getScrollDeltaY() > 0.0D;
+        MEHatchIntervalField field = intervalField(event.getScreen());
+        if (field != null && field.isMouseOver(event.getMouseX(), event.getMouseY())) {
             event.setCanceled(true);
             int step = Screen.hasShiftDown() ? 20 : 1;
-            field.adjust(event.getScrollDeltaY() > 0.0D ? step : -step);
+            field.adjust(increase ? step : -step);
             return;
         }
-        Slot cell = hoveredEditableCell(event.getScreen());
-        if (cell != null) {
+        HoveredTarget target = hoveredTarget(event.getScreen());
+        if (target != null) {
             event.setCanceled(true);
-            scrollAmount(event.getScreen(), cell, event.getScrollDeltaY());
+            target.scroll(increase);
         }
     }
 
     private static void onMouseButton(ScreenEvent.MouseButtonPressed.Pre event) {
-        MEHatchGuiClient.IntervalField field = intervalField(event.getScreen());
+        MEHatchIntervalField field = intervalField(event.getScreen());
         if (field != null && field.isFocused() && !field.isMouseOver(event.getMouseX(), event.getMouseY())) {
             event.getScreen().setFocused(null);
         }
         if (Minecraft.getInstance().options.keyPickItem.matchesMouse(event.getButton())) {
-            openEditor(event);
+            event.setCanceled(openAmountEditor(event.getScreen()));
         }
     }
 
     private static void onKey(ScreenEvent.KeyPressed.Pre event) {
-        MEHatchGuiClient.IntervalField field = intervalField(event.getScreen());
+        MEHatchIntervalField field = intervalField(event.getScreen());
         if (field != null && field.isFocused() && event.getKeyCode() != GLFW.GLFW_KEY_ESCAPE) {
             event.setCanceled(true);
             if (event.getKeyCode() == GLFW.GLFW_KEY_ENTER || event.getKeyCode() == GLFW.GLFW_KEY_KP_ENTER) {
@@ -70,82 +86,32 @@ public final class MEHatchScreenInput {
             } else {
                 field.keyPressed(event.getKeyCode(), event.getScanCode(), event.getModifiers());
             }
-            return;
-        }
-        if (Minecraft.getInstance().options.keyPickItem.matches(event.getKeyCode(), event.getScanCode())) {
-            openEditor(event);
+        } else if (Minecraft.getInstance().options.keyPickItem.matches(event.getKeyCode(), event.getScanCode())) {
+            event.setCanceled(openAmountEditor(event.getScreen()));
         }
     }
 
-    private static @Nullable MEHatchGuiClient.IntervalField intervalField(Screen screen) {
-        for (GuiEventListener child : screen.children()) {
-            if (child instanceof MEHatchGuiClient.IntervalField field) {
-                return field;
+    private static boolean openAmountEditor(Screen screen) {
+        HoveredTarget target = hoveredTarget(screen);
+        if (target == null) return false;
+        OpenMEHatchEditorPacket.amount(target.containerId, target.slot.getChannel(), target.slot.isFluid()).sendToServer();
+        return true;
+    }
+
+    private record HoveredTarget(int containerId, MEHatchConfigSlot slot, long amount) {
+        void scroll(boolean increase) {
+            long changed = Math.clamp(
+                    scrolled(amount, slot.isFluid(), Screen.hasShiftDown(), Screen.hasControlDown(), increase),
+                    1L, MEHatchInventories.maxAmount(slot.isFluid()));
+            if (changed != amount) {
+                new SetMEHatchAmountPacket(containerId, slot.getChannel(), slot.isFluid(), changed).sendToServer();
             }
         }
-        return null;
     }
 
-    private static <E extends ScreenEvent & ICancellableEvent> void openEditor(E event) {
-        Slot cell = hoveredEditableCell(event.getScreen());
-        if (cell != null) {
-            event.setCanceled(true);
-            openAmountEditor(event.getScreen(), cell);
-        }
-    }
-
-    private static @Nullable Slot hoveredEditableCell(Screen screen) {
-        if (!(screen instanceof AbstractContainerScreen<?> containerScreen)) {
-            return null;
-        }
-        Slot hovered = containerScreen.getSlotUnderMouse();
-        return isEditableCell(hovered) ? hovered : null;
-    }
-
-    private static boolean isEditableCell(Slot slot) {
-        return slot instanceof MEHatchConfigSlot configSlot
-                && configSlot.isInputChannel()
-                && configSlot.displayedConfig() != null;
-    }
-
-    private static void scrollAmount(Screen screen, Slot slot, double scrollDelta) {
-        if (!isEditableCell(slot) || scrollDelta == 0.0D) {
-            return;
-        }
-        MEHatchConfigSlot configSlot = (MEHatchConfigSlot) slot;
-        GenericStack current = configSlot.displayedConfig();
-        if (current == null) {
-            return;
-        }
-
-        boolean isFluid = configSlot.isFluid();
-        long target = Math.clamp(
-                target(current.amount(), isFluid, Screen.hasShiftDown(), Screen.hasControlDown(), scrollDelta > 0.0D),
-                1L, MEHatchConfigComponent.maxAmount(isFluid));
-        if (target == current.amount()) {
-            return;
-        }
-
-        new SetMEHatchAmountPacket(containerId(screen), configSlot.getChannel(), isFluid, target).sendToServer();
-    }
-
-    private static void openAmountEditor(Screen screen, Slot slot) {
-        if (isEditableCell(slot)) {
-            MEHatchConfigSlot configSlot = (MEHatchConfigSlot) slot;
-            OpenMEHatchEditorPacket.amount(containerId(screen), configSlot.getChannel(), configSlot.isFluid()).sendToServer();
-        }
-    }
-
-    private static int containerId(Screen screen) {
-        return ((AbstractContainerScreen<?>) screen).getMenu().containerId;
-    }
-
-    static long target(long amount, boolean isFluid, boolean shift, boolean ctrl, boolean increase) {
-        if (ctrl && !shift) {
-            return increase ? amount * 2L : amount / 2L;
-        }
-
-        long step = (isFluid ? 1000L : 1L) * (shift ? (ctrl ? 64L : 16L) : 1L);
+    private static long scrolled(long amount, boolean fluid, boolean shift, boolean ctrl, boolean increase) {
+        if (ctrl && !shift) return increase ? amount * 2L : amount / 2L;
+        long step = (fluid ? 1000L : 1L) * (shift ? (ctrl ? 64L : 16L) : 1L);
         return increase
                 ? (amount / step + 1L) * step
                 : (amount + step - 1L) / step * step - step;

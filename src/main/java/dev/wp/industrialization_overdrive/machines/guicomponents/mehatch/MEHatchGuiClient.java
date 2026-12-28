@@ -4,461 +4,133 @@ import appeng.api.client.AEKeyRendering;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.AmountFormat;
 import appeng.api.stacks.GenericStack;
+import appeng.client.gui.Icon;
 import appeng.client.gui.me.common.StackSizeRenderer;
-import appeng.client.gui.style.StyleManager;
-import appeng.client.gui.widgets.AETextField;
+import appeng.core.localization.ButtonToolTips;
 import aztech.modern_industrialization.client.machines.gui.ClientComponentRenderer;
 import aztech.modern_industrialization.client.machines.gui.GuiComponentClient;
 import aztech.modern_industrialization.client.machines.gui.MachineScreen;
 import aztech.modern_industrialization.inventory.AbstractConfigurableStack;
-import aztech.modern_industrialization.inventory.BackgroundRenderedSlot;
 import aztech.modern_industrialization.inventory.ConfigurableFluidStack;
 import aztech.modern_industrialization.inventory.ConfigurableItemStack;
-import aztech.modern_industrialization.inventory.MIInventory;
 import aztech.modern_industrialization.machines.gui.GuiComponent;
-import aztech.modern_industrialization.machines.gui.MachineGuiParameters;
 import aztech.modern_industrialization.util.FluidHelper;
 import aztech.modern_industrialization.util.TextHelper;
 import dev.wp.industrialization_overdrive.IO;
+import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchChannel;
 import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchInventories;
-import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MENetworkTransfer;
-import dev.wp.industrialization_overdrive.machines.components.MEHatchConfigComponent;
-import net.minecraft.client.renderer.RenderType;
-import appeng.client.gui.Icon;
-import appeng.core.localization.ButtonToolTips;
 import dev.wp.industrialization_overdrive.network.packet.OpenMEHatchEditorPacket;
 import dev.wp.industrialization_overdrive.network.packet.SetMEHatchSettingPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchGui.Data> {
-    private static final int LABEL_COLOUR = 0x404040;
-
     private static final ResourceLocation ITEM_BACKGROUND = IO.id("textures/gui/container/me_item_hatch.png");
     private static final ResourceLocation FLUID_BACKGROUND = IO.id("textures/gui/container/me_fluid_hatch.png");
     private static final ResourceLocation MIXED_BACKGROUND = IO.id("textures/gui/container/me_mixed_hatch.png");
+
+    private static final int LABEL_COLOUR = 0x404040;
+    private static final int DISABLED_COLOUR = 0x878FA5;
+    private static final int WARNING_COLOUR = 0xCE2401;
+    private static final int CONFIGURED_COLOUR = 0xFFC44E26;
+    private static final int RESERVED_COLOUR = 0xFFA0731F;
+
+    private static final int TOGGLE_X = 8;
+    private static final int TOGGLE_BOX = 10;
+    private static final int TOGGLE_LABEL_X = TOGGLE_BOX + 3;
+
+    private static final int PRIORITY_X = 152;
+    private static final int PRIORITY_Y = -5;
+    private static final int PRIORITY_SIZE = 20;
+
+    private static final int COG_OFFSET = 18;
 
     public MEHatchGuiClient(Boolean params, MEHatchGui.Data data) {
         super(params, data);
     }
 
-    public int transferInterval() {
+    boolean isInput() {
+        return params;
+    }
+
+    int transferInterval() {
         return data.transferInterval();
     }
 
-    public boolean storageMode() {
-        return !params && data.storageMode();
+    boolean storageMode() {
+        return data.storageMode();
     }
 
-    static final int SMART_PULL_X = 8;
-    static final int SMART_PULL_BOX = 10;
-    private static final int SMART_PULL_LABEL_GAP = 3;
+    MEHatchGui.Channel channel(boolean fluid, int index) {
+        return data.channels(fluid).get(index);
+    }
 
-    private static final int PRIORITY_BUTTON_X = 152;
-    private static final int PRIORITY_BUTTON_Y = -5;
-    private static final int PRIORITY_BUTTON_SIZE = 20;
-    private static final int DISABLED_COLOUR = 0x878FA5;
-    private static final int WARNING_COLOUR = 0xCE2401;
+    private boolean isMixed() {
+        return !data.items().isEmpty() && !data.fluids().isEmpty();
+    }
 
     @Override
     public void setupMenu(GuiComponent.MenuFacade menu) {
-        MIInventory inventory = menu.getMachineInventory();
-        boolean hasItems = inventory.getItemStacks().size() == MEHatchGui.Data.CHANNEL_COUNT;
-        boolean hasFluids = inventory.getFluidStacks().size() == MEHatchGui.Data.CHANNEL_COUNT;
-        boolean mixed = MEHatchGui.isMixed(inventory.getItemStacks().size(), inventory.getFluidStacks().size());
-
-        if (hasItems) {
-            MEHatchConfigSlot.addRow(menu, null, false, params, mixed, i -> config(false, i), i -> stock(false, i));
-        }
-        if (hasFluids) {
-            MEHatchConfigSlot.addRow(menu, null, true, params, mixed, i -> config(true, i), i -> stock(true, i));
-        }
-
-    }
-
-    public static boolean isMEHatchMenu(AbstractContainerMenu menu) {
-        for (Slot slot : menu.slots) {
-            if (slot instanceof MEHatchConfigSlot) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private @Nullable GenericStack config(boolean fluid, int index) {
-        return fluid ? data.fluidConfig().get(index) : data.itemConfig().get(index);
-    }
-
-    private @Nullable GenericStack stock(boolean fluid, int index) {
-        return fluid ? data.fluidStock().get(index) : data.itemStock().get(index);
-    }
-
-    private long target(boolean fluid, int index, GenericStack config) {
-        return Math.max(config.amount(), (fluid ? data.fluidTarget() : data.itemTarget()).get(index));
-    }
-
-    private boolean anyConfigured() {
-        return data.itemConfig().stream().anyMatch(Objects::nonNull)
-                || data.fluidConfig().stream().anyMatch(Objects::nonNull);
-    }
-
-    private boolean hasItems(MachineScreen screen) {
-        return screen.getMenu().getMachineInventory().getItemStacks().size() == MEHatchGui.Data.CHANNEL_COUNT;
-    }
-
-    private boolean hasFluids(MachineScreen screen) {
-        return screen.getMenu().getMachineInventory().getFluidStacks().size() == MEHatchGui.Data.CHANNEL_COUNT;
-    }
-
-    private boolean mixed(MachineScreen screen) {
-        return MEHatchGui.isMixed(
-                screen.getMenu().getMachineInventory().getItemStacks().size(),
-                screen.getMenu().getMachineInventory().getFluidStacks().size());
+        MEHatchConfigSlot.addRows(menu, null, !data.items().isEmpty(), !data.fluids().isEmpty());
     }
 
     @Override
-    public ClientComponentRenderer createRenderer(MachineScreen machineScreen) {
-        return new ClientComponentRenderer() {
-            @Override
-            public void addButtons(ButtonContainer container) {
-                boolean mixed = mixed(machineScreen);
-                if (params) {
-                    addToggle(container, IO.text().meHatchSmartPullLabel(), () -> data.smartPull(),
-                            syncId -> SetMEHatchSettingPacket.of(syncId, SetMEHatchSettingPacket.Setting.SMART_PULL, !data.smartPull()).sendToServer(),
-                            () -> List.of(
-                                    IO.text().meHatchSmartPullState(data.smartPull() ? IO.text().enabled() : IO.text().disabled()),
-                                    IO.text().meHatchSmartPullDescription(),
-                                    IO.text().meHatchSmartPullMinimum()),
-                            () -> false);
-                } else {
-                    addToggle(container, IO.text().meHatchStorageModeLabel(), () -> data.storageMode(),
-                            syncId -> SetMEHatchSettingPacket.of(syncId, SetMEHatchSettingPacket.Setting.STORAGE_MODE, !data.storageMode()).sendToServer(),
-                            this::storageModeTooltip,
-                            () -> data.storageMode() && !data.hasCell());
-                }
-                addPriorityButton(container);
-                if (hasItems(machineScreen)) {
-                    addChannelButtons(container, false, mixed);
-                }
-                if (hasFluids(machineScreen)) {
-                    addChannelButtons(container, true, mixed);
-                }
-            }
-
-            private void addToggle(ButtonContainer container, Component label, BooleanSupplier state,
-                    Consumer<Integer> onClick, Supplier<List<Component>> tooltip, BooleanSupplier warning) {
-                Font font = Minecraft.getInstance().font;
-                int y = IntervalField.Y + (IntervalField.HEIGHT - SMART_PULL_BOX) / 2;
-                int width = SMART_PULL_BOX + SMART_PULL_LABEL_GAP + font.width(label);
-                container.addButton(
-                        SMART_PULL_X,
-                        y,
-                        width,
-                        SMART_PULL_BOX,
-                        onClick,
-                        tooltip,
-                        (screen, button, graphics, mouseX, mouseY, partialTick) -> {
-                            int x = button.getX();
-                            int top = button.getY();
-                            graphics.fill(x, top, x + SMART_PULL_BOX, top + SMART_PULL_BOX,
-                                    button.isHoveredOrFocused() ? 0xFFFFFFFF : 0xFFA0A0A0);
-                            graphics.fill(x + 1, top + 1, x + SMART_PULL_BOX - 1, top + SMART_PULL_BOX - 1, 0xFF000000);
-                            if (state.getAsBoolean()) {
-                                graphics.fill(x + 3, top + 3, x + SMART_PULL_BOX - 3, top + SMART_PULL_BOX - 3, 0xFF55FF55);
-                            }
-                            graphics.drawString(font, label, x + SMART_PULL_BOX + SMART_PULL_LABEL_GAP,
-                                    top + (SMART_PULL_BOX - font.lineHeight) / 2 + 1,
-                                    warning.getAsBoolean() ? WARNING_COLOUR : LABEL_COLOUR, false);
-                        },
-                        () -> true);
-            }
-
-            private List<Component> storageModeTooltip() {
-                List<Component> lines = new ArrayList<>();
-                lines.add(IO.text().meHatchStorageModeState(data.storageMode() ? IO.text().enabled() : IO.text().disabled()));
-                lines.add(IO.text().meHatchStorageModeDescription());
-                lines.add(IO.text().meHatchStorageModeExtractOnly());
-                if (!data.hasCell()) {
-                    lines.add(IO.text().meHatchStorageModeNeedsCell());
-                }
-                return lines;
-            }
-
-            private void addPriorityButton(ButtonContainer container) {
-                container.addButton(
-                        PRIORITY_BUTTON_X,
-                        PRIORITY_BUTTON_Y,
-                        PRIORITY_BUTTON_SIZE,
-                        PRIORITY_BUTTON_SIZE,
-                        syncId -> OpenMEHatchEditorPacket.priority(syncId).sendToServer(),
-                        () -> params
-                                ? List.of(
-                                        IO.text().meHatchPriority(data.priority()),
-                                        IO.text().meHatchPriorityInputDescription())
-                                : List.of(
-                                        IO.text().meHatchPriority(data.priority()),
-                                        IO.text().meHatchPriorityDescription(),
-                                        IO.text().meHatchPriorityStorageOnly()),
-                        (screen, button, graphics, mouseX, mouseY, partialTick) -> {
-                            (button.isHoveredOrFocused() ? Icon.TAB_BUTTON_BACKGROUND_FOCUS : Icon.TAB_BUTTON_BACKGROUND)
-                                    .getBlitter().dest(button.getX(), button.getY()).blit(graphics);
-                            Icon.PRIORITY.getBlitter().dest(button.getX() + 2, button.getY() + 1).blit(graphics);
-                        },
-                        () -> true);
-            }
-
-            private void addChannelButtons(ButtonContainer container, boolean fluid, boolean mixed) {
-                for (int index = 0; index < MEHatchGui.Data.CHANNEL_COUNT; index++) {
-                    int channel = index;
-                    int x = MEHatchConfigSlot.channelX(index);
-                    int y = MEHatchConfigSlot.configY(fluid, mixed);
-
-                    if (params) {
-                        container.addButton(
-                                x,
-                                y - MEHatchGui.COG_STRIP_HEIGHT,
-                                16,
-                                16,
-                                syncId -> OpenMEHatchEditorPacket.amount(syncId, channel, fluid).sendToServer(),
-                                () -> List.of(ButtonToolTips.InterfaceSetStockAmount.text()),
-                                (screen, button, graphics, mouseX, mouseY, partialTick) ->
-                                        (button.isHoveredOrFocused() ? Icon.COG : Icon.COG_DISABLED).getBlitter()
-                                                .dest(button.getX(), button.getY()).blit(graphics),
-                                () -> config(fluid, channel) != null);
-                    }
-
-                }
-            }
-
-            @Override
-            public void renderBackground(GuiGraphics graphics, int leftPos, int topPos) {
-                boolean mixed = mixed(machineScreen);
-                ResourceLocation background = mixed ? MIXED_BACKGROUND
-                        : hasFluids(machineScreen) ? FLUID_BACKGROUND : ITEM_BACKGROUND;
-                MachineGuiParameters params = machineScreen.getGuiParams();
-                graphics.blit(background, leftPos, topPos, 0, 0, params.backgroundWidth, params.backgroundHeight);
-
-                Font font = Minecraft.getInstance().font;
-                int labelY = topPos + IntervalField.Y + (IntervalField.HEIGHT - font.lineHeight) / 2 + 1;
-                Component label = IO.text().meHatchIntervalLabel();
-                int colour = storageMode() ? DISABLED_COLOUR : LABEL_COLOUR;
-                graphics.drawString(font, label, leftPos + IntervalField.X - 3 - font.width(label), labelY,
-                        colour, false);
-                graphics.drawString(font, IO.text().meHatchIntervalUnit(),
-                        leftPos + IntervalField.X + IntervalField.WIDTH + 3, labelY, colour, false);
-            }
-
-            @Override
-            public boolean renderTooltip(MachineScreen screen, Font font, GuiGraphics graphics,
-                    int leftPos, int topPos, int cursorX, int cursorY) {
-                if (cursorX >= leftPos + IntervalField.X && cursorX < leftPos + IntervalField.X + IntervalField.WIDTH
-                        && cursorY >= topPos + IntervalField.Y && cursorY < topPos + IntervalField.Y + IntervalField.HEIGHT) {
-                    return showTooltip(graphics, font, storageMode()
-                            ? List.of(IO.text().meHatchIntervalDescription(), IO.text().meHatchIntervalStorageMode())
-                            : List.of(
-                                    IO.text().meHatchIntervalDescription(),
-                                    IO.text().meHatchIntervalControlType(),
-                                    IO.text().meHatchIntervalControlScroll()), cursorX, cursorY);
-                }
-                boolean mixed = mixed(screen);
-                if (hasItems(screen)) {
-                    for (int index = 0; index < MEHatchGui.Data.CHANNEL_COUNT; index++) {
-                        if (isHovering(leftPos, topPos, index, MEHatchConfigSlot.configY(false, mixed), cursorX, cursorY)) {
-                            return showTooltip(graphics, font,
-                                    configurationTooltip(false, index), cursorX, cursorY);
-                        }
-                        if (isHovering(leftPos, topPos, index, MEHatchInventories.stockY(false, mixed), cursorX, cursorY)) {
-                            return showTooltip(graphics, font,
-                                    stockTooltip(false, index), cursorX, cursorY);
-                        }
-                    }
-                }
-                if (hasFluids(screen)) {
-                    for (int index = 0; index < MEHatchGui.Data.CHANNEL_COUNT; index++) {
-                        if (isHovering(leftPos, topPos, index, MEHatchConfigSlot.configY(true, mixed), cursorX, cursorY)) {
-                            return showTooltip(graphics, font,
-                                    configurationTooltip(true, index), cursorX, cursorY);
-                        }
-                        if (isHovering(leftPos, topPos, index, MEHatchInventories.stockY(true, mixed), cursorX, cursorY)) {
-                            return showTooltip(graphics, font,
-                                    stockTooltip(true, index), cursorX, cursorY);
-                        }
-                    }
-                }
-                return false;
-            }
-
-
-            private boolean isHovering(int leftPos, int topPos, int index, int y,
-                    double cursorX, double cursorY) {
-                int x = leftPos + MEHatchConfigSlot.channelX(index);
-                int absoluteY = topPos + y;
-                return cursorX >= x - 1 && cursorX < x + 16 + 1
-                        && cursorY >= absoluteY - 1 && cursorY < absoluteY + 16 + 1;
-            }
-
-            private boolean showTooltip(GuiGraphics graphics, Font font,
-                    List<Component> lines, int cursorX, int cursorY) {
-                graphics.renderTooltip(font, lines, Optional.empty(), cursorX, cursorY);
-                return true;
-            }
-
-            private List<Component> configurationTooltip(boolean fluid, int index) {
-                GenericStack current = config(fluid, index);
-                List<Component> lines = new ArrayList<>();
-                if (current == null) {
-                    lines.add(fluid ? IO.text().meHatchNoFluidSet() : IO.text().meHatchNoItemSet());
-                    lines.add(IO.text().meHatchSetHint());
-                    return lines;
-                }
-
-                boolean input = params;
-                lines.add(current.what().getDisplayName());
-                lines.add(input
-                        ? IO.text().meHatchKeepsStocked(formatAmount(fluid, current.amount()))
-                        : IO.text().meHatchOutputOnlyThis());
-
-                if (!Screen.hasShiftDown()) {
-                    lines.add(IO.text().meHatchHoldShiftForControls());
-                    return lines;
-                }
-                if (input) {
-                    lines.add(IO.text().meHatchControlScroll());
-                    lines.add(IO.text().meHatchControlScrollModifiers());
-                    lines.add(IO.text().meHatchControlEnterAmount("pickItem"));
-                }
-                lines.add(IO.text().meHatchControlReplace());
-                lines.add(IO.text().meHatchControlClear());
-                return lines;
-            }
-
-            private List<Component> stockTooltip(boolean fluid, int index) {
-                GenericStack stock = stock(fluid, index);
-                GenericStack config = config(fluid, index);
-                boolean input = params;
-                long amount = stock == null ? 0L : stock.amount();
-                AEKey reserved = reservedFor(fluid, index);
-
-                List<Component> lines = new ArrayList<>();
-                if (input) {
-                    GenericStack named = stock != null ? stock : config;
-                    lines.add(named == null ? IO.text().meHatchStockEmpty() : named.what().getDisplayName());
-                    if (config != null) {
-                        lines.add(formatAmount(fluid, amount, target(fluid, index, config)));
-                    } else if (stock != null) {
-                        lines.add(formatAmount(fluid, amount));
-                    }
-                } else if (stock != null && amount > 0) {
-                    lines.add(IO.text().meHatchNameWithAmount(stock.what().getDisplayName(), formatCount(fluid, amount)));
-                } else if (reserved != null) {
-                    lines.add(reserved.getDisplayName());
-                } else {
-                    lines.add(config == null ? IO.text().meHatchStockEmpty() : config.what().getDisplayName());
-                }
-
-                if (config == null) {
-                    if (input) {
-                        lines.add(IO.text().meHatchInputUnconfigured());
-                    } else {
-                        lines.add(anyConfigured() ? IO.text().meHatchOutputUnconfigured() : IO.text().meHatchOutputOpen());
-                    }
-                } else {
-                    lines.add(input ? IO.text().meHatchStockedFromNetwork() : IO.text().meHatchSentToNetwork());
-                    if (input && target(fluid, index, config) > config.amount()) {
-                        lines.add(IO.text().meHatchSmartPullRaised(formatAmount(fluid, config.amount())));
-                    }
-                }
-                if (reserved != null) {
-                    lines.add(IO.text().meHatchReservedForRecipe());
-                }
-                return lines;
-            }
-
-            private @Nullable AEKey reservedFor(boolean fluid, int index) {
-                MIInventory inventory = machineScreen.getMenu().getMachineInventory();
-                List<? extends AbstractConfigurableStack<?, ?>> stacks = fluid
-                        ? inventory.getFluidStacks()
-                        : inventory.getItemStacks();
-                return index < stacks.size() ? reservedResource(stacks.get(index)) : null;
-            }
-        };
+    public ClientComponentRenderer createRenderer(MachineScreen screen) {
+        return new Renderer(screen);
     }
 
-    private static Component formatCount(boolean fluid, long amount) {
-        return fluid ? formatAmount(true, amount) : IO.text().meHatchItemCount(formatAmount(false, amount));
+    public static boolean isChannelSlot(Slot slot) {
+        return slot instanceof MEHatchConfigSlot || stackOf(slot) != null;
     }
 
-    private static Component formatAmount(boolean fluid, long amount) {
-        if (fluid) {
-            return FluidHelper.getFluidAmount(amount);
-        }
-        if (amount < 100_000L || Screen.hasShiftDown()) {
-            return Component.literal(String.format("%,d", amount));
-        }
-        TextHelper.Amount abbreviated = TextHelper.getAmount(amount);
-        return Component.literal(abbreviated.digit() + " " + abbreviated.unit());
+    private static @Nullable AbstractConfigurableStack<?, ?> stackOf(Slot slot) {
+        if (slot instanceof ConfigurableItemStack.ConfigurableItemSlot item) return item.getConfStack();
+        return slot instanceof ConfigurableFluidStack.ConfigurableFluidSlot fluid ? fluid.getConfStack() : null;
     }
 
-    private static Component formatAmount(boolean fluid, long amount, long max) {
-        if (fluid) {
-            return FluidHelper.getFluidAmount(amount, max);
-        }
-        if (max < 100_000L || Screen.hasShiftDown()) {
-            return Component.literal(String.format("%,d / %,d", amount, max));
-        }
-        TextHelper.MaxedAmount abbreviated = TextHelper.getMaxedAmount(amount, max);
-        return Component.literal(abbreviated.digit() + " / " + abbreviated.maxDigit() + " " + abbreviated.unit());
+    private static @Nullable AEKey reservedKey(AbstractConfigurableStack<?, ?> stack) {
+        return stack.isMachineLocked() ? MEHatchChannel.keyOf(stack.getLockedInstance()) : null;
     }
 
-
-    public static boolean isHandledSlot(@Nullable AbstractContainerMenu menu, Slot slot) {
-        if (slot instanceof MEHatchConfigSlot) {
-            return true;
-        }
-        if (menu == null || !isMEHatchMenu(menu)) {
-            return false;
-        }
-        return slot instanceof ConfigurableItemStack.ConfigurableItemSlot
-                || slot instanceof ConfigurableFluidStack.ConfigurableFluidSlot;
-    }
-
-    public static void renderSlot(GuiGraphics graphics, @Nullable AbstractContainerMenu menu, Slot slot) {
-        renderLockFrame(graphics, menu, slot);
-        GenericStack shown;
+    public void renderSlot(GuiGraphics graphics, Slot slot) {
         if (slot instanceof MEHatchConfigSlot configSlot) {
-            shown = configSlot.displayedConfig();
-        } else {
-            shown = stockOf(menu, slot);
-        }
-        Minecraft minecraft = Minecraft.getInstance();
-        if (shown == null || shown.amount() <= 0) {
-            AEKey ghost = slot instanceof MEHatchConfigSlot ? null : ghostResource(menu, slot);
-            if (ghost != null) {
-                AEKeyRendering.drawInGui(minecraft, graphics, slot.x, slot.y, ghost);
-                StackSizeRenderer.renderSizeLabel(graphics, minecraft.font, slot.x, slot.y, "0", false);
-            }
+            GenericStack config = channel(configSlot.isFluid(), configSlot.getChannel()).config();
+            if (config != null) renderStack(graphics, slot, config.what(), config.amount());
             return;
         }
 
-        AEKey what = shown.what();
+        AbstractConfigurableStack<?, ?> stack = stackOf(slot);
+        MEHatchGui.Channel channel = channel(stack instanceof ConfigurableFluidStack, MEHatchInventories.channelAt(slot.x));
+        AEKey reserved = reservedKey(stack);
+        if (channel.config() != null || reserved != null) {
+            graphics.renderOutline(slot.x - 1, slot.y - 1, 18, 18, channel.config() != null ? CONFIGURED_COLOUR : RESERVED_COLOUR);
+        }
+        if (channel.stock() != null) {
+            renderStack(graphics, slot, channel.stock().what(), channel.stock().amount());
+        } else if (reserved != null) {
+            renderStack(graphics, slot, reserved, 0L);
+        } else if (channel.config() != null) {
+            renderStack(graphics, slot, channel.config().what(), 0L);
+        }
+    }
+
+    private static void renderStack(GuiGraphics graphics, Slot slot, AEKey what, long amount) {
+        Minecraft minecraft = Minecraft.getInstance();
         AEKeyRendering.drawInGui(minecraft, graphics, slot.x, slot.y, what);
         StackSizeRenderer.renderSizeLabel(graphics, minecraft.font, slot.x, slot.y,
-                what.formatAmount(shown.amount(), AmountFormat.SLOT), false);
+                amount == 0L ? "0" : what.formatAmount(amount, AmountFormat.SLOT), false);
     }
 
     public static void renderSlotHighlight(GuiGraphics graphics, Slot slot) {
@@ -471,173 +143,205 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
         graphics.fillGradient(RenderType.guiOverlay(), x, y, x + 16, y + 16, 0x669CD3FF, 0x669CD3FF, 0);
     }
 
-    private static final int PLAYER_LOCK_COLOUR = 0xFFC44E26;
-    private static final int MACHINE_LOCK_COLOUR = 0xFFA0731F;
+    private static Component formatCount(boolean fluid, long amount) {
+        return fluid ? formatAmount(true, amount) : IO.text().meHatchItemCount(formatAmount(false, amount));
+    }
 
-    private static void renderLockFrame(GuiGraphics graphics, @Nullable AbstractContainerMenu menu, Slot slot) {
-        if (slot instanceof MEHatchConfigSlot) {
-            return;
+    private static Component formatAmount(boolean fluid, long amount) {
+        if (fluid) return FluidHelper.getFluidAmount(amount);
+        if (amount < 100_000L || Screen.hasShiftDown()) return Component.literal(String.format("%,d", amount));
+        TextHelper.Amount abbreviated = TextHelper.getAmount(amount);
+        return Component.literal(abbreviated.digit() + " " + abbreviated.unit());
+    }
+
+    private static Component formatAmount(boolean fluid, long amount, long max) {
+        if (fluid) return FluidHelper.getFluidAmount(amount, max);
+        if (max < 100_000L || Screen.hasShiftDown()) return Component.literal(String.format("%,d / %,d", amount, max));
+        TextHelper.MaxedAmount abbreviated = TextHelper.getMaxedAmount(amount, max);
+        return Component.literal(abbreviated.digit() + " / " + abbreviated.maxDigit() + " " + abbreviated.unit());
+    }
+
+    private static Component state(boolean enabled) {
+        return enabled ? IO.text().enabled() : IO.text().disabled();
+    }
+
+    private List<Component> toggleTooltip() {
+        if (params) {
+            return List.of(IO.text().meHatchSmartPullState(state(data.smartPull())),
+                    IO.text().meHatchSmartPullDescription(), IO.text().meHatchSmartPullMinimum());
         }
-        int colour = configuredResource(menu, slot) != null ? PLAYER_LOCK_COLOUR
-                : reservedResource(slot) != null ? MACHINE_LOCK_COLOUR : 0;
-        if (colour != 0) {
-            graphics.renderOutline(slot.x - 1, slot.y - 1, 18, 18, colour);
+        List<Component> lines = new ArrayList<>(List.of(IO.text().meHatchStorageModeState(state(data.storageMode())),
+                IO.text().meHatchStorageModeDescription()));
+        if (!data.hasCell()) lines.add(IO.text().meHatchStorageModeNeedsCell());
+        return lines;
+    }
+
+    private List<Component> priorityTooltip() {
+        Component priority = IO.text().meHatchPriority(data.priority());
+        return params
+                ? List.of(priority, IO.text().meHatchPriorityInputDescription())
+                : List.of(priority, IO.text().meHatchPriorityDescription(), IO.text().meHatchPriorityStorageOnly());
+    }
+
+    private List<Component> intervalTooltip() {
+        Component description = params ? IO.text().meHatchIntervalDescription() : IO.text().meHatchIntervalOutputDescription();
+        return data.storageMode()
+                ? List.of(description, IO.text().meHatchIntervalStorageMode())
+                : List.of(description, IO.text().meHatchIntervalControls());
+    }
+
+    private List<Component> configTooltip(boolean fluid, int index) {
+        GenericStack config = channel(fluid, index).config();
+        if (config == null) {
+            return List.of(fluid ? IO.text().meHatchNoFluidSet() : IO.text().meHatchNoItemSet(), IO.text().meHatchSetHint());
         }
-    }
-
-    public static @Nullable ResourceLocation backgroundAtlas(AbstractContainerMenu menu, BackgroundRenderedSlot slot,
-            @Nullable ResourceLocation original) {
-        return slot instanceof Slot menuSlot && isHandledSlot(menu, menuSlot) ? null : original;
-    }
-
-    private static @Nullable AEKey ghostResource(@Nullable AbstractContainerMenu menu, Slot slot) {
-        AEKey reserved = reservedResource(slot);
-        return reserved != null ? reserved : configuredResource(menu, slot);
-    }
-
-    private static @Nullable AEKey configuredResource(@Nullable AbstractContainerMenu menu, Slot slot) {
-        MEHatchConfigSlot configSlot = configSlotOf(menu, slot);
-        GenericStack config = configSlot == null ? null : configSlot.displayedConfig();
-        return config == null ? null : config.what();
-    }
-
-    private static @Nullable AEKey reservedResource(Slot slot) {
-        if (slot instanceof ConfigurableItemStack.ConfigurableItemSlot itemSlot) {
-            return reservedResource(itemSlot.getConfStack());
-        } else if (slot instanceof ConfigurableFluidStack.ConfigurableFluidSlot fluidSlot) {
-            return reservedResource(fluidSlot.getConfStack());
+        List<Component> lines = new ArrayList<>();
+        lines.add(config.what().getDisplayName());
+        lines.add(params
+                ? IO.text().meHatchKeepsStocked(formatAmount(fluid, config.amount()))
+                : IO.text().meHatchOutputOnlyThis());
+        if (!Screen.hasShiftDown()) {
+            lines.add(IO.text().meHatchHoldShiftForControls());
+            return lines;
         }
-        return null;
-    }
-
-    static @Nullable AEKey reservedResource(AbstractConfigurableStack<?, ?> stack) {
-        return stack.isMachineLocked()
-                ? MENetworkTransfer.keyOfLockInstance(stack instanceof ConfigurableFluidStack, stack.getLockedInstance())
-                : null;
-    }
-
-    private static @Nullable GenericStack stockOf(@Nullable AbstractContainerMenu menu, Slot slot) {
-        MEHatchConfigSlot configSlot = configSlotOf(menu, slot);
-        return configSlot == null ? null : configSlot.displayedStock();
-    }
-
-    private static @Nullable MEHatchConfigSlot configSlotOf(@Nullable AbstractContainerMenu menu, Slot slot) {
-        if (menu == null) {
-            return null;
+        if (params) {
+            lines.add(IO.text().meHatchControlScroll());
+            lines.add(IO.text().meHatchControlScrollModifiers());
+            lines.add(IO.text().meHatchControlEnterAmount("pickItem"));
         }
-        boolean fluid = slot instanceof ConfigurableFluidStack.ConfigurableFluidSlot;
-        int channel = 0;
-        for (Slot other : menu.slots) {
-            if (other == slot) {
-                break;
+        lines.add(IO.text().meHatchControlReplace());
+        lines.add(IO.text().meHatchControlClear());
+        return lines;
+    }
+
+    private List<Component> stockTooltip(boolean fluid, int index, AbstractConfigurableStack<?, ?> stack) {
+        MEHatchGui.Channel channel = channel(fluid, index);
+        GenericStack stock = channel.stock();
+        GenericStack config = channel.config();
+        AEKey reserved = reservedKey(stack);
+        AEKey named = stock != null ? stock.what() : reserved != null ? reserved : config != null ? config.what() : null;
+        Component name = named == null ? IO.text().meHatchStockEmpty() : named.getDisplayName();
+        long amount = stock == null ? 0L : stock.amount();
+
+        List<Component> lines = new ArrayList<>();
+        if (params) {
+            lines.add(name);
+            if (config != null) lines.add(formatAmount(fluid, amount, channel.target()));
+            else if (stock != null) lines.add(formatAmount(fluid, amount));
+            lines.add(config == null ? IO.text().meHatchUnconfigured() : IO.text().meHatchStockedFromNetwork());
+            if (config != null && channel.target() > config.amount()) {
+                lines.add(IO.text().meHatchSmartPullRaised(formatAmount(fluid, config.amount())));
             }
-            if (isStockSlotOfKind(other, fluid)) {
-                channel++;
-            }
+        } else {
+            lines.add(stock == null ? name : IO.text().meHatchNameWithAmount(name, formatCount(fluid, amount)));
+            boolean open = Stream.concat(data.items().stream(), data.fluids().stream()).allMatch(other -> other.config() == null);
+            if (data.storageMode() && !data.hasCell()) lines.add(IO.text().meHatchStorageModeNeedsCell());
+            else if (config != null) lines.add(IO.text().meHatchSentToNetwork());
+            else lines.add(open ? IO.text().meHatchOutputOpen() : IO.text().meHatchUnconfigured());
         }
-
-        for (Slot other : menu.slots) {
-            if (other instanceof MEHatchConfigSlot configSlot
-                    && configSlot.isFluid() == fluid
-                    && configSlot.getChannel() == channel) {
-                return configSlot;
-            }
-        }
-        return null;
+        if (reserved != null) lines.add(IO.text().meHatchReservedForRecipe());
+        return lines;
     }
 
-    private static boolean isStockSlotOfKind(Slot slot, boolean fluid) {
-        return fluid
-                ? slot instanceof ConfigurableFluidStack.ConfigurableFluidSlot
-                : slot instanceof ConfigurableItemStack.ConfigurableItemSlot;
-    }
-
-
-    public static final class IntervalField extends AETextField {
-        static final int X = 128;
-        static final int Y = 17;
-        static final int WIDTH = 34;
-        static final int HEIGHT = 12;
-
-        private static final int VALID_COLOUR = 0xF2F2F2;
-        private static final int INVALID_COLOUR = 0xFF1900;
-
+    private final class Renderer implements ClientComponentRenderer {
         private final MachineScreen screen;
-        private final MEHatchGuiClient component;
 
-        private int shown = -1;
-
-        public IntervalField(MachineScreen screen, MEHatchGuiClient component) {
-            super(StyleManager.loadStyleDoc("/screens/priority.json"), Minecraft.getInstance().font,
-                    screen.x() + X, screen.y() + Y, WIDTH, HEIGHT);
-            setBordered(false);
-            setMessage(IO.text().meHatchIntervalLabel());
+        private Renderer(MachineScreen screen) {
             this.screen = screen;
-            this.component = component;
-            setMaxLength(Integer.toString(MEHatchConfigComponent.MAX_TRANSFER_INTERVAL).length());
-            setFilter(text -> text.chars().allMatch(Character::isDigit));
-            setResponder(text -> setTextColor(isValid(parse(text)) ? VALID_COLOUR : INVALID_COLOUR));
-            followServer();
         }
 
         @Override
-        public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            setEditable(!component.storageMode());
-            followServer();
-            super.renderWidget(graphics, mouseX, mouseY, partialTick);
+        public void addButtons(ButtonContainer container) {
+            addToggle(container);
+            container.addButton(PRIORITY_X, PRIORITY_Y, PRIORITY_SIZE, PRIORITY_SIZE,
+                    syncId -> OpenMEHatchEditorPacket.priority(syncId).sendToServer(),
+                    MEHatchGuiClient.this::priorityTooltip,
+                    (screen, button, graphics, mouseX, mouseY, partialTick) -> {
+                        (button.isHoveredOrFocused() ? Icon.TAB_BUTTON_BACKGROUND_FOCUS : Icon.TAB_BUTTON_BACKGROUND)
+                                .getBlitter().dest(button.getX(), button.getY()).blit(graphics);
+                        Icon.PRIORITY.getBlitter().dest(button.getX() + 2, button.getY() + 1).blit(graphics);
+                    },
+                    () -> true);
+            if (params) {
+                addAmountButtons(container, false);
+                addAmountButtons(container, true);
+            }
+        }
+
+        private void addToggle(ButtonContainer container) {
+            Font font = Minecraft.getInstance().font;
+            Component label = params ? IO.text().meHatchSmartPullLabel() : IO.text().meHatchStorageModeLabel();
+            SetMEHatchSettingPacket.Setting setting = params
+                    ? SetMEHatchSettingPacket.Setting.SMART_PULL
+                    : SetMEHatchSettingPacket.Setting.STORAGE_MODE;
+            container.addButton(TOGGLE_X, MEHatchIntervalField.Y + (MEHatchIntervalField.HEIGHT - TOGGLE_BOX) / 2,
+                    TOGGLE_LABEL_X + font.width(label), TOGGLE_BOX,
+                    syncId -> SetMEHatchSettingPacket.of(syncId, setting, !isToggled()).sendToServer(),
+                    MEHatchGuiClient.this::toggleTooltip,
+                    (screen, button, graphics, mouseX, mouseY, partialTick) -> {
+                        int x = button.getX();
+                        int y = button.getY();
+                        graphics.fill(x, y, x + TOGGLE_BOX, y + TOGGLE_BOX, button.isHoveredOrFocused() ? 0xFFFFFFFF : 0xFFA0A0A0);
+                        graphics.fill(x + 1, y + 1, x + TOGGLE_BOX - 1, y + TOGGLE_BOX - 1, 0xFF000000);
+                        if (isToggled()) graphics.fill(x + 3, y + 3, x + TOGGLE_BOX - 3, y + TOGGLE_BOX - 3, 0xFF55FF55);
+                        graphics.drawString(font, label, x + TOGGLE_LABEL_X, y + (TOGGLE_BOX - font.lineHeight) / 2 + 1,
+                                data.storageMode() && !data.hasCell() ? WARNING_COLOUR : LABEL_COLOUR, false);
+                    },
+                    () -> true);
+        }
+
+        private boolean isToggled() {
+            return params ? data.smartPull() : data.storageMode();
+        }
+
+        private void addAmountButtons(ButtonContainer container, boolean fluid) {
+            for (int index = 0; index < data.channels(fluid).size(); index++) {
+                int channel = index;
+                container.addButton(MEHatchInventories.channelX(index),
+                        MEHatchInventories.configY(fluid, isMixed()) - COG_OFFSET, 16, 16,
+                        syncId -> OpenMEHatchEditorPacket.amount(syncId, channel, fluid).sendToServer(),
+                        () -> List.of(ButtonToolTips.InterfaceSetStockAmount.text()),
+                        (screen, button, graphics, mouseX, mouseY, partialTick) ->
+                                (button.isHoveredOrFocused() ? Icon.COG : Icon.COG_DISABLED).getBlitter()
+                                        .dest(button.getX(), button.getY()).blit(graphics),
+                        () -> channel(fluid, channel).config() != null);
+            }
         }
 
         @Override
-        public void setFocused(boolean focused) {
-            boolean wasFocused = isFocused();
-            super.setFocused(focused);
-            if (wasFocused && !focused) {
-                apply();
+        public void renderBackground(GuiGraphics graphics, int leftPos, int topPos) {
+            ResourceLocation background = isMixed() ? MIXED_BACKGROUND : data.items().isEmpty() ? FLUID_BACKGROUND : ITEM_BACKGROUND;
+            graphics.blit(background, leftPos, topPos, 0, 0, screen.getGuiParams().backgroundWidth,
+                    screen.getGuiParams().backgroundHeight);
+
+            Font font = Minecraft.getInstance().font;
+            Component label = IO.text().meHatchIntervalLabel();
+            int x = leftPos + MEHatchIntervalField.X;
+            int y = topPos + MEHatchIntervalField.Y + (MEHatchIntervalField.HEIGHT - font.lineHeight) / 2 + 1;
+            int colour = data.storageMode() ? DISABLED_COLOUR : LABEL_COLOUR;
+            graphics.drawString(font, label, x - 3 - font.width(label), y, colour, false);
+            graphics.drawString(font, IO.text().meHatchIntervalUnit(), x + MEHatchIntervalField.WIDTH + 3, y, colour, false);
+        }
+
+        @Override
+        public boolean renderTooltip(MachineScreen screen, Font font, GuiGraphics graphics,
+                int leftPos, int topPos, int cursorX, int cursorY) {
+            List<Component> lines = tooltipAt(cursorX - leftPos, cursorY - topPos);
+            if (lines == null) return false;
+            graphics.renderTooltip(font, lines, Optional.empty(), cursorX, cursorY);
+            return true;
+        }
+
+        private @Nullable List<Component> tooltipAt(int x, int y) {
+            if (x >= MEHatchIntervalField.X && x < MEHatchIntervalField.X + MEHatchIntervalField.WIDTH
+                    && y >= MEHatchIntervalField.Y && y < MEHatchIntervalField.Y + MEHatchIntervalField.HEIGHT) {
+                return intervalTooltip();
             }
-        }
-
-        public void adjust(int delta) {
-            if (component.storageMode()) {
-                return;
-            }
-            int current = parse(getValue());
-            send((isValid(current) ? current : component.transferInterval()) + delta);
-        }
-
-        private void apply() {
-            int typed = parse(getValue());
-            if (isValid(typed)) {
-                send(typed);
-            } else {
-                shown = -1;
-                followServer();
-            }
-        }
-
-        private void send(int ticks) {
-            int clamped = Math.clamp(ticks, 1, MEHatchConfigComponent.MAX_TRANSFER_INTERVAL);
-            shown = component.transferInterval();
-            setValue(Integer.toString(clamped));
-            if (clamped != component.transferInterval()) {
-                new SetMEHatchSettingPacket(screen.getMenu().containerId, SetMEHatchSettingPacket.Setting.INTERVAL, clamped)
-                        .sendToServer();
-            }
-        }
-
-        private void followServer() {
-            int synced = component.transferInterval();
-            if (!isFocused() && synced != shown) {
-                shown = synced;
-                setValue(Integer.toString(synced));
-            }
-        }
-
-        private static boolean isValid(int ticks) {
-            return ticks > 0;
-        }
-
-        private static int parse(String text) {
-            return text.isEmpty() ? -1 : Integer.parseInt(text);
+            Slot slot = screen.getSlotUnderMouse();
+            if (slot instanceof MEHatchConfigSlot config) return configTooltip(config.isFluid(), config.getChannel());
+            AbstractConfigurableStack<?, ?> stack = slot == null ? null : stackOf(slot);
+            return stack == null ? null
+                    : stockTooltip(stack instanceof ConfigurableFluidStack, MEHatchInventories.channelAt(slot.x), stack);
         }
     }
 }

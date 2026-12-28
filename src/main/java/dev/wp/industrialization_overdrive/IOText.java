@@ -213,28 +213,28 @@ public interface IOText {
     @LangKey(text = "t")
     MutableComponent meHatchIntervalUnit();
 
-    @LangKey(text = "Ticks between transfers with the ME network")
+    @LangKey(text = "Ticks between restocks")
     @WithStyle("tooltip")
     MutableComponent meHatchIntervalDescription();
 
-    @LangKey(text = "Type a value and press Enter to apply")
-    @WithStyle("gray")
-    MutableComponent meHatchIntervalControlType();
+    @LangKey(text = "Ticks between emptying the cell")
+    @WithStyle("tooltip")
+    MutableComponent meHatchIntervalOutputDescription();
 
-    @LangKey(text = "Scroll: adjust by 1, +Shift: by 20")
+    @LangKey(text = "Type or scroll to change (Shift: by 20)")
     @WithStyle("gray")
-    MutableComponent meHatchIntervalControlScroll();
+    MutableComponent meHatchIntervalControls();
 
-    @LangKey(text = "Disabled in Storage mode: outputs go into the cells as they land.")
+    @LangKey(text = "Not used in Storage mode")
     @WithStyle("red")
     MutableComponent meHatchIntervalStorageMode();
 
 
-    @LangKey(text = "Item Storage Cell: buffers the hatch's item outputs")
+    @LangKey(text = "Item Storage Cell for outputs")
     @WithStyle("tooltip")
     MutableComponent meHatchItemCellSlot();
 
-    @LangKey(text = "Fluid Storage Cell: buffers the hatch's fluid outputs")
+    @LangKey(text = "Fluid Storage Cell for outputs")
     @WithStyle("tooltip")
     MutableComponent meHatchFluidCellSlot();
 
@@ -246,15 +246,11 @@ public interface IOText {
     @WithStyle("tooltip")
     MutableComponent meHatchStorageModeState(Component state);
 
-    @LangKey(text = "Offers the installed storage cells to the network to take from, instead of pushing their contents.")
+    @LangKey(text = "Keeps outputs in the cell for the network to take")
     @WithStyle("gray")
     MutableComponent meHatchStorageModeDescription();
 
-    @LangKey(text = "The network cannot insert into them; only this hatch's machine fills them.")
-    @WithStyle("gray")
-    MutableComponent meHatchStorageModeExtractOnly();
-
-    @LangKey(text = "Needs a storage cell: without one, the hatch accepts no outputs.")
+    @LangKey(text = "Needs a storage cell to accept outputs")
     @WithStyle("red")
     MutableComponent meHatchStorageModeNeedsCell();
 
@@ -262,15 +258,15 @@ public interface IOText {
     @WithStyle("tooltip")
     MutableComponent meHatchPriority(@WithStyle("highlighted") int priority);
 
-    @LangKey(text = "The network takes from the lowest priority first: lower it to have these outputs used before other storage.")
+    @LangKey(text = "Lower priorities are used up first")
     @WithStyle("gray")
     MutableComponent meHatchPriorityDescription();
 
-    @LangKey(text = "Applies in Storage mode.")
+    @LangKey(text = "Only used in Storage mode")
     @WithStyle("gray")
     MutableComponent meHatchPriorityStorageOnly();
 
-    @LangKey(text = "Higher priority stocks first: lower-priority input hatches on the network leave what this one still needs.")
+    @LangKey(text = "Higher priorities are stocked first")
     @WithStyle("gray")
     MutableComponent meHatchPriorityInputDescription();
 
@@ -282,15 +278,15 @@ public interface IOText {
     @WithStyle("tooltip")
     MutableComponent meHatchSmartPullState(Component state);
 
-    @LangKey(text = "Stocks enough for the multiblock's running recipe to keep crafting until the next transfer.")
+    @LangKey(text = "Stocks enough to keep the current recipe running")
     @WithStyle("gray")
     MutableComponent meHatchSmartPullDescription();
 
-    @LangKey(text = "Configured amounts stay the minimum.")
+    @LangKey(text = "The amounts you set are the minimum")
     @WithStyle("gray")
     MutableComponent meHatchSmartPullMinimum();
 
-    @LangKey(text = "Raised by smart pull from %s")
+    @LangKey(text = "Raised by Smart pull (set to %s)")
     @WithStyle("gray")
     MutableComponent meHatchSmartPullRaised(Component configured);
 
@@ -303,15 +299,15 @@ public interface IOText {
     @WithStyle("tooltip")
     MutableComponent meHatchNoFluidSet();
 
-    @LangKey(text = "Click or drag in a resource to set it")
+    @LangKey(text = "Click or drag something in to set it")
     @WithStyle("tooltip")
     MutableComponent meHatchSetHint();
 
-    @LangKey(text = "Keeps %s stocked")
+    @LangKey(text = "Keeps %s in stock")
     @WithStyle("tooltip")
     MutableComponent meHatchKeepsStocked(@WithStyle("highlighted") Component amount);
 
-    @LangKey(text = "Only this can be output here")
+    @LangKey(text = "Only accepts this")
     @WithStyle("tooltip")
     MutableComponent meHatchOutputOnlyThis();
 
@@ -319,19 +315,19 @@ public interface IOText {
     @WithStyle("tooltip")
     MutableComponent meHatchHoldShiftForControls();
 
-    @LangKey(text = "Scroll: adjust amount")
+    @LangKey(text = "Scroll: change amount")
     @WithStyle("tooltip")
     MutableComponent meHatchControlScroll();
 
-    @LangKey(text = "  +Shift: x16, +Ctrl: double/halve, +both: x64")
+    @LangKey(text = "  Shift: x16, Ctrl: double/halve, both: x64")
     @WithStyle("tooltip")
     MutableComponent meHatchControlScrollModifiers();
 
-    @LangKey(text = "%s or #: enter amount")
+    @LangKey(text = "%s or cog button: type an amount")
     @WithStyle("tooltip")
     MutableComponent meHatchControlEnterAmount(@Parsed("keybind") @WithStyle("highlighted") String key);
 
-    @LangKey(text = "Click with a resource: replace")
+    @LangKey(text = "Click while holding something: replace")
     @WithStyle("tooltip")
     MutableComponent meHatchControlReplace();
 
@@ -352,15 +348,11 @@ public interface IOText {
     @WithStyle("tooltip")
     MutableComponent meHatchSentToNetwork();
 
-    @LangKey(text = "Stocks nothing until set above")
+    @LangKey(text = "Not used until set above")
     @WithStyle("tooltip")
-    MutableComponent meHatchInputUnconfigured();
+    MutableComponent meHatchUnconfigured();
 
-    @LangKey(text = "Accepts no output until set above")
-    @WithStyle("tooltip")
-    MutableComponent meHatchOutputUnconfigured();
-
-    @LangKey(text = "Accepts any output")
+    @LangKey(text = "Accepts anything")
     @WithStyle("tooltip")
     MutableComponent meHatchOutputOpen();
 
@@ -370,28 +362,28 @@ public interface IOText {
     @LangKey(text = "×%s")
     MutableComponent meHatchItemCount(Component amount);
 
-    @LangKey(text = "Reserved for the running recipe")
+    @LangKey(text = "Reserved for the current recipe")
     @WithStyle("yellow")
     MutableComponent meHatchReservedForRecipe();
 
-    @LangKey(text = "This ME hatch still holds resources and its network cannot take them. Break it again while sneaking to destroy them.")
+    @LangKey(text = "The network can't take what's in this hatch. Break it again while sneaking to destroy the contents.")
     @WithStyle("red")
     MutableComponent meHatchBreakWouldLoseStock();
 
 
-    @LangKey(text = "Keeps each configured resource stocked from the ME network, up to its set amount.")
+    @LangKey(text = "Keeps what you set in stock from the ME network.")
     @WithStyle("tooltip")
     MutableComponent meHatchInputDescription();
 
-    @LangKey(text = "Sends machine outputs to the ME network.")
+    @LangKey(text = "Sends the machine's outputs to the ME network.")
     @WithStyle("tooltip")
     MutableComponent meHatchOutputDescription();
 
-    @LangKey(text = "Accepts any output until a channel is configured, then only configured ones.")
+    @LangKey(text = "Accepts anything unless you set specific outputs.")
     @WithStyle("tooltip")
     MutableComponent meHatchOutputFiltering();
 
-    @LangKey(text = "Connects to the ME network through its output face.")
+    @LangKey(text = "Connects to the network on its output side.")
     @WithStyle("tooltip")
     MutableComponent meHatchConnectionFace();
 }

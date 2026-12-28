@@ -71,6 +71,18 @@ public final class MEHatchCellHost extends SimpleItemStackComponent implements I
         return cell;
     }
 
+    void emptyInto(MEStorage target, IActionSource source) {
+        StorageCell from = getCell();
+        if (from == null) return;
+        for (var entry : from.getAvailableStacks()) {
+            AEKey key = entry.getKey();
+            long accepted = target.insert(key, entry.getLongValue(), Actionable.SIMULATE, source);
+            long extracted = accepted <= 0 ? 0L : from.extract(key, accepted, Actionable.MODULATE, source);
+            long inserted = extracted <= 0 ? 0L : target.insert(key, extracted, Actionable.MODULATE, source);
+            if (inserted < extracted) from.insert(key, extracted - inserted, Actionable.MODULATE, source);
+        }
+    }
+
     public double getIdleDrain() {
         StorageCell current = getCell();
         return current == null ? 0 : current.getIdleDrain();
