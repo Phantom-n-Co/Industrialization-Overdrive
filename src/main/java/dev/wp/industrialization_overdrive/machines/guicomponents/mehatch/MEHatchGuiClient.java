@@ -171,7 +171,7 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
                     IO.text().meHatchSmartPullDescription(), IO.text().meHatchSmartPullMinimum());
         }
         List<Component> lines = new ArrayList<>(List.of(IO.text().meHatchStorageModeState(state(data.storageMode())),
-                IO.text().meHatchStorageModeDescription(), IO.text().meHatchStorageModeExtractOnly()));
+                IO.text().meHatchStorageModeDescription()));
         if (!data.hasCell()) lines.add(IO.text().meHatchStorageModeNeedsCell());
         return lines;
     }
@@ -187,7 +187,7 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
         Component description = params ? IO.text().meHatchIntervalDescription() : IO.text().meHatchIntervalOutputDescription();
         return data.storageMode()
                 ? List.of(description, IO.text().meHatchIntervalStorageMode())
-                : List.of(description, IO.text().meHatchIntervalControlType(), IO.text().meHatchIntervalControlScroll());
+                : List.of(description, IO.text().meHatchIntervalControls());
     }
 
     private List<Component> configTooltip(boolean fluid, int index) {
@@ -228,15 +228,16 @@ public final class MEHatchGuiClient extends GuiComponentClient<Boolean, MEHatchG
             lines.add(name);
             if (config != null) lines.add(formatAmount(fluid, amount, channel.target()));
             else if (stock != null) lines.add(formatAmount(fluid, amount));
-            lines.add(config == null ? IO.text().meHatchInputUnconfigured() : IO.text().meHatchStockedFromNetwork());
+            lines.add(config == null ? IO.text().meHatchUnconfigured() : IO.text().meHatchStockedFromNetwork());
             if (config != null && channel.target() > config.amount()) {
                 lines.add(IO.text().meHatchSmartPullRaised(formatAmount(fluid, config.amount())));
             }
         } else {
             lines.add(stock == null ? name : IO.text().meHatchNameWithAmount(name, formatCount(fluid, amount)));
             boolean open = Stream.concat(data.items().stream(), data.fluids().stream()).allMatch(other -> other.config() == null);
-            lines.add(config != null ? IO.text().meHatchSentToNetwork()
-                    : open ? IO.text().meHatchOutputOpen() : IO.text().meHatchOutputUnconfigured());
+            if (data.storageMode() && !data.hasCell()) lines.add(IO.text().meHatchStorageModeNeedsCell());
+            else if (config != null) lines.add(IO.text().meHatchSentToNetwork());
+            else lines.add(open ? IO.text().meHatchOutputOpen() : IO.text().meHatchUnconfigured());
         }
         if (reserved != null) lines.add(IO.text().meHatchReservedForRecipe());
         return lines;
