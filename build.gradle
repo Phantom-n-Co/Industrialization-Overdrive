@@ -60,6 +60,13 @@ repositories {
     }
 }
 
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
 dependencies {
     implementation("aztech:Modern-Industrialization:${modern_industrialization_version}")
     implementation("dev.technici4n:GrandPower:${grandpower_version}")
@@ -140,12 +147,25 @@ neoForge {
             "src/main/resources/${mod_id}.accesstransformer.cfg"
     ]
 
+    addModdingDependenciesTo(sourceSets.gametest)
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_gametest" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gametest
+        }
+    }
+
     runs {
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             systemProperty 'forge.logging.console.level', 'debug'
 
             sourceSet = project.sourceSets.main
+            loadedMods = [mods."${mod_id}"]
         }
 
         client {
@@ -179,11 +199,15 @@ neoForge {
 
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
-    }
 
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = project.sourceSets.gametest
+            loadedMods = [mods."${mod_id}_gametest"]
+
+            gameDirectory.set(project.getLayout().getBuildDirectory().dir('gametest'))
+
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
     }
 }
