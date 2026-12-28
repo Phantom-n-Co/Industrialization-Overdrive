@@ -5,6 +5,7 @@ import dev.wp.industrialization_overdrive.IOUtil;
 import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchBlockEntity;
 import dev.wp.industrialization_overdrive.machines.components.craft.MultiProcessingArrayMachineComponent;
 import dev.wp.industrialization_overdrive.machines.guicomponents.multiprocessingarraymachineslot.MultiProcessingArrayMachineSlot;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -41,18 +42,10 @@ public final class EIMachineConfigCardCompat {
     }
 
     private static void onApply(MachineConfigCardApplyEvent event) {
-        if (!(event.getTargetMachine() instanceof MEHatchBlockEntity hatch)) {
-            return;
-        }
+        if (event.isSimulating() || !(event.getTargetMachine() instanceof MEHatchBlockEntity hatch)) return;
         ItemStack card = heldCard(event.getEntity());
-        var configuration = card == null ? null : card.get(IOComponents.ME_HATCH_CARD_CONFIG);
-        if (configuration == null) {
-            return;
-        }
-        boolean loaded = hatch.loadConfiguration(configuration, hatch.getLevel().registryAccess(), event.isSimulating());
-        if (!loaded && event.isSimulating()) {
-            event.setCanceled(true);
-        }
+        CompoundTag configuration = card == null ? null : card.get(IOComponents.ME_HATCH_CARD_CONFIG);
+        if (configuration != null) hatch.loadConfiguration(configuration, hatch.getLevel().registryAccess());
     }
 
     private static @Nullable ItemStack heldCard(Player player) {

@@ -372,7 +372,7 @@ public final class MultiblockBuilder extends Item {
         if (IOUtil.isAE2Loaded && machine instanceof MEHatchBlockEntity hatch) {
             hatch.syncConnectionSide();
             if (settings.contains(ME_HATCH_CONFIG_KEY, Tag.TAG_COMPOUND)) {
-                hatch.loadConfiguration(settings.getCompound(ME_HATCH_CONFIG_KEY), registries, false);
+                hatch.loadConfiguration(settings.getCompound(ME_HATCH_CONFIG_KEY), registries);
             }
             machine.setChanged();
             machine.sync();

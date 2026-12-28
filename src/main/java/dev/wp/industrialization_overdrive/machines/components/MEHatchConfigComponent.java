@@ -1,51 +1,74 @@
 package dev.wp.industrialization_overdrive.machines.components;
 
+import appeng.api.stacks.AEFluidKey;
+import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import aztech.modern_industrialization.machines.MachineComponent;
+import dev.wp.industrialization_overdrive.IO;
 import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchInventories;
+import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchType;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
+import java.util.Objects;
+
 public final class MEHatchConfigComponent implements MachineComponent.ServerOnly {
-    public static final int CHANNEL_COUNT = MEHatchInventories.CHANNEL_COUNT;
-
-    public static final long MAX_ITEM_AMOUNT = Integer.MAX_VALUE;
-
-    public static final long MAX_FLUID_AMOUNT = MEHatchInventories.OUTPUT_FLUID_CAPACITY;
-
     public static final int MAX_TRANSFER_INTERVAL = 1200;
 
     private static final String ITEM_CONFIGS_KEY = "meItemConfigs";
     private static final String FLUID_CONFIGS_KEY = "meFluidConfigs";
-    public static final String TRANSFER_INTERVAL_KEY = "meTransferInterval";
-    public static final String SMART_PULL_KEY = "meSmartPull";
-    public static final String STORAGE_MODE_KEY = "meStorageMode";
+    private static final String TRANSFER_INTERVAL_KEY = "meTransferInterval";
+    private static final String SMART_PULL_KEY = "meSmartPull";
+    private static final String STORAGE_MODE_KEY = "meStorageMode";
     private static final String PRIORITY_KEY = "mePriority";
 
-    private final @Nullable GenericStack[] itemConfigs = new GenericStack[CHANNEL_COUNT];
-    private final @Nullable GenericStack[] fluidConfigs = new GenericStack[CHANNEL_COUNT];
+    private final MEHatchType hatchType;
+    private final boolean input;
+    private final Runnable onRead;
 
-    private int transferInterval = 1;
+    private final @Nullable GenericStack[] itemConfigs = new GenericStack[MEHatchInventories.CHANNEL_COUNT];
+    private final @Nullable GenericStack[] fluidConfigs = new GenericStack[MEHatchInventories.CHANNEL_COUNT];
 
+    private int transferInterval = IO.config().meHatches().transferIntervalTicks();
     private boolean smartPull = true;
-
     private boolean storageMode;
-
     private int priority;
 
-    public static long maxAmount(boolean fluid) {
-        return fluid ? MAX_FLUID_AMOUNT : MAX_ITEM_AMOUNT;
+    public MEHatchConfigComponent(MEHatchType hatchType, boolean input, Runnable onRead) {
+        this.hatchType = hatchType;
+        this.input = input;
+        this.onRead = onRead;
+    }
+
+    private @Nullable GenericStack[] configs(boolean fluid) {
+        return fluid ? fluidConfigs : itemConfigs;
+    }
+
+    public boolean hasConfig() {
+        return Arrays.stream(itemConfigs).anyMatch(Objects::nonNull) || Arrays.stream(fluidConfigs).anyMatch(Objects::nonNull);
     }
 
     public @Nullable GenericStack getConfig(boolean fluid, int index) {
-        return configs(fluid)[checkIndex(index)];
+        return index >= 0 && index < MEHatchInventories.CHANNEL_COUNT ? configs(fluid)[index] : null;
     }
 
-    public void setConfig(boolean fluid, int index, @Nullable GenericStack config) {
-        configs(fluid)[checkIndex(index)] = normalizeAmount(fluid, config);
+    public boolean setConfig(boolean fluid, int index, @Nullable GenericStack config) {
+        if (index < 0 || index >= MEHatchInventories.CHANNEL_COUNT
+                || !(fluid ? hatchType.handlesFluids() : hatchType.handlesItems())) {
+            return false;
+        }
+        if (config == null || config.amount() <= 0) {
+            configs(fluid)[index] = null;
+            return true;
+        }
+        if (!(fluid ? config.what() instanceof AEFluidKey : config.what() instanceof AEItemKey)) return false;
+        long amount = input ? Math.min(config.amount(), MEHatchInventories.maxAmount(fluid)) : 1L;
+        configs(fluid)[index] = new GenericStack(config.what(), amount);
+        return true;
     }
 
     public int getTransferInterval() {
@@ -57,7 +80,7 @@ public final class MEHatchConfigComponent implements MachineComponent.ServerOnly
     }
 
     public boolean isSmartPull() {
-        return smartPull;
+        return input && smartPull;
     }
 
     public void setSmartPull(boolean smartPull) {
@@ -65,7 +88,7 @@ public final class MEHatchConfigComponent implements MachineComponent.ServerOnly
     }
 
     public boolean isStorageMode() {
-        return storageMode;
+        return !input && storageMode;
     }
 
     public void setStorageMode(boolean storageMode) {
@@ -82,8 +105,8 @@ public final class MEHatchConfigComponent implements MachineComponent.ServerOnly
 
     @Override
     public void writeNbt(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.put(ITEM_CONFIGS_KEY, writeConfigs(itemConfigs, registries));
-        tag.put(FLUID_CONFIGS_KEY, writeConfigs(fluidConfigs, registries));
+        tag.put(ITEM_CONFIGS_KEY, writeConfigs(false, registries));
+        tag.put(FLUID_CONFIGS_KEY, writeConfigs(true, registries));
         tag.putInt(TRANSFER_INTERVAL_KEY, transferInterval);
         tag.putBoolean(SMART_PULL_KEY, smartPull);
         tag.putBoolean(STORAGE_MODE_KEY, storageMode);
@@ -92,60 +115,36 @@ public final class MEHatchConfigComponent implements MachineComponent.ServerOnly
 
     @Override
     public void readNbt(CompoundTag tag, HolderLookup.Provider registries, boolean isUpgradingMachine) {
-        readConfigs(false, itemConfigs, tag.getList(ITEM_CONFIGS_KEY, Tag.TAG_COMPOUND), registries);
-        readConfigs(true, fluidConfigs, tag.getList(FLUID_CONFIGS_KEY, Tag.TAG_COMPOUND), registries);
-        if (tag.getInt(TRANSFER_INTERVAL_KEY) > 0) {
-            setTransferInterval(tag.getInt(TRANSFER_INTERVAL_KEY));
-        }
-        if (tag.contains(SMART_PULL_KEY, Tag.TAG_BYTE)) {
-            smartPull = tag.getBoolean(SMART_PULL_KEY);
-        }
-        storageMode = tag.getBoolean(STORAGE_MODE_KEY);
-        priority = tag.getInt(PRIORITY_KEY);
+        readConfigs(false, tag.getList(ITEM_CONFIGS_KEY, Tag.TAG_COMPOUND), registries);
+        readConfigs(true, tag.getList(FLUID_CONFIGS_KEY, Tag.TAG_COMPOUND), registries);
+        if (tag.contains(TRANSFER_INTERVAL_KEY)) setTransferInterval(tag.getInt(TRANSFER_INTERVAL_KEY));
+        if (tag.contains(SMART_PULL_KEY)) smartPull = tag.getBoolean(SMART_PULL_KEY);
+        if (tag.contains(STORAGE_MODE_KEY)) storageMode = tag.getBoolean(STORAGE_MODE_KEY);
+        if (tag.contains(PRIORITY_KEY)) priority = tag.getInt(PRIORITY_KEY);
+        onRead.run();
     }
 
-    private @Nullable GenericStack[] configs(boolean fluid) {
-        return fluid ? fluidConfigs : itemConfigs;
-    }
-
-    private static int checkIndex(int index) {
-        if (index < 0 || index >= CHANNEL_COUNT) {
-            throw new IndexOutOfBoundsException("ME hatch channel index " + index
-                    + " is outside 0.." + (CHANNEL_COUNT - 1));
-        }
-        return index;
-    }
-
-    private static @Nullable GenericStack normalizeAmount(boolean fluid, @Nullable GenericStack stack) {
-        if (stack == null || stack.amount() <= 0) {
-            return null;
-        }
-        long max = maxAmount(fluid);
-        return stack.amount() <= max ? stack : new GenericStack(stack.what(), max);
-    }
-
-    private static ListTag writeConfigs(@Nullable GenericStack[] configs, HolderLookup.Provider registries) {
+    private ListTag writeConfigs(boolean fluid, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        for (GenericStack config : configs) {
+        for (GenericStack config : configs(fluid)) {
             list.add(GenericStack.writeTag(registries, config));
         }
         return list;
     }
 
-    private static void readConfigs(boolean fluid, @Nullable GenericStack[] configs, ListTag stored,
-            HolderLookup.Provider registries) {
-        for (int i = 0; i < CHANNEL_COUNT; i++) {
-            GenericStack config = null;
-            if (i < stored.size()) {
-                CompoundTag configTag = stored.getCompound(i);
-                if (!configTag.isEmpty()) {
-                    try {
-                        config = GenericStack.readTag(registries, configTag);
-                    } catch (RuntimeException ignored) {
-                    }
-                }
-            }
-            configs[i] = normalizeAmount(fluid, config);
+    private void readConfigs(boolean fluid, ListTag stored, HolderLookup.Provider registries) {
+        for (int index = 0; index < MEHatchInventories.CHANNEL_COUNT; index++) {
+            setConfig(fluid, index, readConfig(stored.getCompound(index), registries));
+        }
+    }
+
+    private static @Nullable GenericStack readConfig(CompoundTag tag, HolderLookup.Provider registries) {
+        if (tag.isEmpty()) return null;
+        try {
+            return GenericStack.readTag(registries, tag);
+        } catch (RuntimeException e) {
+            IO.LOGGER.warn("Dropped an unreadable ME hatch channel configuration: {}", tag, e);
+            return null;
         }
     }
 }

@@ -8,6 +8,7 @@ import dev.wp.industrialization_overdrive.compat.AE2Integration;
 import dev.wp.industrialization_overdrive.datagen.client.provider.LanguageDatagenProvider;
 import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchBlockEntity;
 import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchCellHost;
+import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchPulls;
 import dev.wp.industrialization_overdrive.machines.blockentities.multiblock.PyrolyseOvenBlockEntity;
 import dev.wp.industrialization_overdrive.network.IOPackets;
 import guideme.Guide;
@@ -64,7 +65,10 @@ public final class IO {
         setupGuide();
 
         TesseractMI.init(ID);
-        if (IOUtil.isAE2Loaded) MEHatchCellHost.init();
+        if (IOUtil.isAE2Loaded) {
+            MEHatchCellHost.init();
+            MEHatchPulls.register();
+        }
         IOComponents.init(bus);
         IOItems.init(bus);
         IOBlocks.init(bus);

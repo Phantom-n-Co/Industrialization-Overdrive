@@ -12,7 +12,7 @@ import appeng.menu.slot.InaccessibleSlot;
 import appeng.util.inv.AppEngInternalInventory;
 import dev.wp.industrialization_overdrive.IO;
 import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchBlockEntity;
-import dev.wp.industrialization_overdrive.machines.components.MEHatchConfigComponent;
+import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchInventories;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
@@ -60,7 +60,7 @@ public final class MEHatchAmountMenu extends AEBaseMenu implements ISubMenu {
             menu.channel = channel;
             menu.configured = config.what();
             menu.initialAmount = config.amount();
-            menu.maxAmount = MEHatchConfigComponent.maxAmount(fluid);
+            menu.maxAmount = MEHatchInventories.maxAmount(fluid);
             menu.shownResource.set(config.what().wrapForDisplayOrFilter());
             menu.broadcastChanges();
         }

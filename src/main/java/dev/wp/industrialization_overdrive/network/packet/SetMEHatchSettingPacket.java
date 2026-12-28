@@ -5,7 +5,6 @@ import dev.wp.industrialization_overdrive.network.IOCustomPacket;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ByIdMap;
 import net.swedz.tesseract.neoforge.packet.PacketContext;
 
@@ -32,15 +31,8 @@ public record SetMEHatchSettingPacket(int syncId, Setting setting, int value) im
 
     @Override
     public void handle(PacketContext ctx) {
-        ctx.assertServerbound();
-        if (!(ctx.getPlayer() instanceof ServerPlayer player)) {
-            return;
-        }
-
-        MEHatchBlockEntity hatch = MEHatchBlockEntity.getActiveHatch(player, syncId);
-        if (hatch == null) {
-            return;
-        }
+        MEHatchBlockEntity hatch = MEHatchBlockEntity.openedBy(ctx, syncId);
+        if (hatch == null) return;
         switch (setting) {
             case INTERVAL -> hatch.setTransferInterval(value);
             case SMART_PULL -> hatch.setSmartPull(value != 0);

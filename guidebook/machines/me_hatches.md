@@ -29,16 +29,17 @@ interface. Each comes in item, fluid and mixed variants. A hatch connects to the
 
 ## Transfer Interval
 
-Hatches exchange resources with the network every few ticks, set by the **Interval** field in their screen. New hatches
-start at the `transfer_interval_ticks` config value (40 by default). Type a value and press Enter, or scroll over the
-field.
+The **Interval** field sets how often, in ticks, an input hatch restocks from the network. Output hatches send their
+outputs as soon as they land; for them the interval is how often an installed cell is emptied into the network, and how
+often outputs the network refused are tried again. New hatches start at the `transfer_interval_ticks` config value (40
+by default). Type a value and press Enter, or scroll over the field.
 
 Moving resources to and from the network draws AE power, as an ME interface does.
 
 ## Input Hatches
 
 Set a resource and an amount in each channel of the configuration row. The hatch keeps that amount stocked from the
-network. Changing a channel returns the stock it no longer needs. Unconfigured channels stock nothing.
+network. Changing a channel returns the stock it no longer needs on the next transfer. Unconfigured channels stock nothing.
 
 **Smart pull**, on by default, stocks enough for the multiblock's running recipe to keep crafting until the next
 transfer. Configured amounts stay the minimum.
@@ -63,22 +64,22 @@ good, so keep high-priority targets within what the network holds.
 An output hatch with no configured channels accepts any output. Once a channel is configured, the hatch accepts only the
 configured resources.
 
+The machine starts its next craft only when everything from the previous one has left the hatch. When the network or cell
+is full, or the network is offline, the last batch waits in the hatch and the machine stops until it can leave. Nothing
+is voided.
+
 ### Storage Cells
 
 The screen's side panel holds AE2 storage cells: an item cell slot on item and mixed hatches, and a fluid cell slot on
 fluid and mixed hatches. Outputs move into the installed cell every tick, so the cell works as the hatch's buffer:
 
-- The machine only starts what fits in the cell. As the cell fills, batching machines run smaller batches, then stop.
+- With a cell installed, outputs only ever go into that cell. Once it is full, at most one batch waits in the hatch.
 - Contents stay in the cell when it is removed or the hatch is broken.
 - Each cell adds its usual idle power draw to the network.
 - Void cards and partitions work as they do in an ME drive. A partition that refuses an output stops the machine
   instead of sending that output elsewhere.
 
-Without a cell, outputs go straight to the network, and the machine only starts what the network can take. If the
-network is full, offline or out of power, the machine stops.
-
-The room is checked on each transfer, so a machine can exceed it by up to one interval's worth of output, and
-multi-output recipes by up to one batch. The excess waits in the hatch's slots until there is room; nothing is voided.
+Without a cell, outputs go straight to the network.
 
 ### Push And Storage Modes
 

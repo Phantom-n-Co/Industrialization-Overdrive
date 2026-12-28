@@ -5,7 +5,6 @@ import aztech.modern_industrialization.machines.BEP;
 import aztech.modern_industrialization.machines.multiblocks.HatchBlockEntity;
 import dev.wp.industrialization_overdrive.machines.blockentities.hatches.InertMEHatchBlockEntity;
 import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchBlockEntity;
-import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchInventories;
 import dev.wp.industrialization_overdrive.machines.blockentities.hatches.MEHatchType;
 import dev.wp.industrialization_overdrive.machines.blocks.MEHatchBlock;
 import net.minecraft.resources.ResourceLocation;
@@ -32,8 +31,7 @@ public final class IOMEMachines {
     private static HatchBlockEntity createHatch(BEP bep, ResourceLocation machineId, MEHatchType hatchType, boolean input) {
         return IOUtil.isAE2Loaded
                 ? FullHatch.create(bep, machineId, hatchType, input)
-                : new InertMEHatchBlockEntity(bep, MEHatchInventories.guiParameters(machineId, hatchType), hatchType,
-                        input, MEHatchInventories.create(hatchType, input));
+                : new InertMEHatchBlockEntity(bep, machineId, hatchType, input);
     }
 
     private static void registerGridNodeApi(BlockEntityType<?> type) {
@@ -42,8 +40,7 @@ public final class IOMEMachines {
 
     private static final class FullHatch {
         static HatchBlockEntity create(BEP bep, ResourceLocation machineId, MEHatchType hatchType, boolean input) {
-            return new MEHatchBlockEntity(bep, MEHatchInventories.guiParameters(machineId, hatchType), hatchType, input,
-                    MEHatchInventories.create(hatchType, input));
+            return new MEHatchBlockEntity(bep, machineId, hatchType, input);
         }
 
         static void registerGridNodeApi(BlockEntityType<?> type) {

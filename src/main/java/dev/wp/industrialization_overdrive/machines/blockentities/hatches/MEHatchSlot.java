@@ -1,15 +1,14 @@
 package dev.wp.industrialization_overdrive.machines.blockentities.hatches;
 
+import aztech.modern_industrialization.inventory.AbstractConfigurableStack;
 import org.jetbrains.annotations.Nullable;
 
 public interface MEHatchSlot {
-    @Nullable Channel io_getMEHatchChannel();
+    @Nullable MEHatchChannel io_getMEHatchChannel();
 
-    void io_setMEHatchChannel(@Nullable Channel channel);
+    void io_setMEHatchChannel(@Nullable MEHatchChannel channel);
 
-    record Channel(MEHatchBlockEntity hatch, boolean fluid, int index) {
-        public long configureForRecipeLock(Object instance, long requiredAmount) {
-            return hatch.configureForRecipeLock(fluid, index, instance, requiredAmount);
-        }
+    static @Nullable MEHatchChannel channelOf(AbstractConfigurableStack<?, ?> stack) {
+        return ((MEHatchSlot) stack).io_getMEHatchChannel();
     }
 }

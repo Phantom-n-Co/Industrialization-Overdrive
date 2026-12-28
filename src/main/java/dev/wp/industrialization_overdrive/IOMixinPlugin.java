@@ -9,19 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 public final class IOMixinPlugin implements IMixinConfigPlugin {
-    private static final String MIXIN_PACKAGE = "dev.wp.industrialization_overdrive.mixin.";
-
-    private static final Set<String> ME_HATCH_MIXINS = Set.of(
-            "ConfigurableItemStackCapacityMixin",
-            "ConfigurableScreenHandlerMEHatchMixin",
-            "ConfigurableStackPlayerLockMixin",
-            "CrafterComponentHelperUncappedOutputMixin",
-            "CrafterComponentUncappedOutputMixin",
-            "CrafterOutputLockCheckMixin",
-            "MultipliedCrafterComponentRecipeLockMixin",
-            "ShapeMatcherControllerLinkMixin",
-            "client.MachineScreenMEHatchMixin"
-    );
+    private static final String ME_HATCH_PACKAGE = "dev.wp.industrialization_overdrive.mixin.mehatch.";
 
     private static final boolean AE2_PRESENT = LoadingModList.get().getModFileById("ae2") != null;
 
@@ -36,10 +24,7 @@ public final class IOMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (AE2_PRESENT || !mixinClassName.startsWith(MIXIN_PACKAGE)) {
-            return true;
-        }
-        return !ME_HATCH_MIXINS.contains(mixinClassName.substring(MIXIN_PACKAGE.length()));
+        return AE2_PRESENT || !mixinClassName.startsWith(ME_HATCH_PACKAGE);
     }
 
     @Override

@@ -40,6 +40,7 @@
   "text.industrialization_overdrive.me_hatch_interval_control_type": "Type a value and press Enter to apply",
   "text.industrialization_overdrive.me_hatch_interval_description": "Ticks between transfers with the ME network",
   "text.industrialization_overdrive.me_hatch_interval_label": "Interval",
+  "text.industrialization_overdrive.me_hatch_interval_output_description": "Outputs leave as soon as they land. This is how often cells are emptied and refused outputs are retried, in ticks.",
   "text.industrialization_overdrive.me_hatch_interval_storage_mode": "Disabled in Storage mode: outputs go into the cells as they land.",
   "text.industrialization_overdrive.me_hatch_interval_unit": "t",
   "text.industrialization_overdrive.me_hatch_item_cell_slot": "Item Storage Cell: buffers the hatch's item outputs",

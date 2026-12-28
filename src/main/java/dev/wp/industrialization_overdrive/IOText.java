@@ -217,6 +217,10 @@ public interface IOText {
     @WithStyle("tooltip")
     MutableComponent meHatchIntervalDescription();
 
+    @LangKey(text = "Outputs leave as soon as they land. This is how often cells are emptied and refused outputs are retried, in ticks.")
+    @WithStyle("tooltip")
+    MutableComponent meHatchIntervalOutputDescription();
+
     @LangKey(text = "Type a value and press Enter to apply")
     @WithStyle("gray")
     MutableComponent meHatchIntervalControlType();
